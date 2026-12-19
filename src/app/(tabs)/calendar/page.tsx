@@ -43,6 +43,8 @@ export default function CalendarPage() {
   const [selected, setSelected] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [briefingClosed, setBriefingClosed] = useState(false);
+  const [replanning, setReplanning] = useState(false);
   const [f, setF] = useState({
     title: "",
     kind: "class" as FixedEventKind,
@@ -181,6 +183,18 @@ export default function CalendarPage() {
     }
   }
 
+  // AI 일정 브리핑 (서버 GET /dashboard 의 briefing). 주간 보기 위에 보여 준다
+  const briefing = state.serverHome?.briefing ?? null;
+  const briefingSlot = briefing?.block_id != null ? state.slots.find((x) => x.id === String(briefing.block_id)) : undefined;
+  async function replan() {
+    setReplanning(true);
+    try {
+      await app.proposeReschedule();
+    } finally {
+      setReplanning(false);
+    }
+  }
+
   return (
     <main className="app">
       <div className="row between">
@@ -201,6 +215,26 @@ export default function CalendarPage() {
           <button role="tab" aria-selected={view === "week"} className={view === "week" ? "on" : ""} onClick={() => setView("week")}>주간</button>
         </div>
       </div>
+      {view === "week" && briefing && !briefingClosed && (
+        <section className={`card briefing ${briefing.level}`} aria-label="AI 일정 브리핑">
+          <div className="muted" style={{ fontSize: 13, fontWeight: 600 }}>AI 일정 브리핑</div>
+          <b className="briefing-head">{briefing.headline}</b>
+          <p className="muted" style={{ margin: "4px 0 0" }}>{briefing.message}</p>
+          {briefing.action === "replan" && (
+            <div className="row" style={{ marginTop: 12 }}>
+              <button className="secondary" onClick={() => setBriefingClosed(true)}>괜찮아요</button>
+              <button disabled={replanning} onClick={replan}>{replanning ? "다시 짜는 중…" : "일정 다시 짜기"}</button>
+            </div>
+          )}
+          {briefing.action === "check_blocks" && briefingSlot && (
+            <div className="row" style={{ marginTop: 12 }}>
+              <button onClick={() => app.toggleSlot(briefingSlot.id)}>완료했어요</button>
+              <button className="secondary" onClick={() => app.markMissed(briefingSlot.id)}>못 했어요</button>
+            </div>
+          )}
+        </section>
+      )}
+
       <section className="card cal-card">
         {view === "week" && (
           <div className="row between" style={{ margin: "10px 6px 6px" }}>
@@ -232,6 +266,23 @@ export default function CalendarPage() {
           <span><i style={{ background: "#e0433a" }} />마감</span>
         </div>
       </section>
+
+      {view === "week" && (
+        // 학점 카드: 시연용 고정값 (학사 연동 없음)
+        <section className="card grade-card" aria-label="학점">
+          <b>학점</b>
+          <div className="grade-grid">
+            <div>
+              <span className="muted">평균 학점</span>
+              <span><b className="accent big">4.33</b><small className="muted"> / 4.5</small></span>
+            </div>
+            <div>
+              <span className="muted">취득 학점</span>
+              <span><b className="big">36</b><small className="muted"> / 150</small></span>
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="card day-card">
         <div className="row between">
