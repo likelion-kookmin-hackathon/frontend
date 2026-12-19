@@ -79,3 +79,13 @@ export async function signOut(): Promise<void> {
     clearLocalState();
   }
 }
+
+/** 로그인한 계정 정보 (마이페이지 '계정' 표시용) */
+export async function getAccount(): Promise<{ email: string | null; provider: string } | null> {
+  const sb = supabase();
+  if (!sb) return null;
+  const { data } = await sb.auth.getSession();
+  const u = data.session?.user;
+  if (!u) return null;
+  return { email: u.email ?? null, provider: String(u.app_metadata?.provider ?? "email") };
+}
