@@ -1,4 +1,5 @@
 "use client";
+import { PREF_RANGE } from "@/lib/labels";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useRequireProfile } from "@/components/useRequireProfile";
@@ -11,12 +12,6 @@ import type { AssignmentType } from "@/types";
 
 const WIZARD_KEY = "deadline-nav:wizard";
 
-const PREF_RANGE: Record<string, string> = {
-  morning: "06:00 – 12:00",
-  afternoon: "12:00 – 18:00",
-  night: "18:00 – 24:00",
-  dawn: "00:00 – 06:00",
-};
 
 /** 아이콘 + 값 표시 박스. 실제 입력(date/time)은 투명하게 위에 겹쳐 둔다 */
 function PickBox({ icon, text, type, value, onChange, label }: { icon: "calendar" | "clock"; text: string; type: "date" | "time"; value: string; onChange: (v: string) => void; label: string }) {
@@ -50,6 +45,7 @@ interface Form {
   totalMin: number;
   mode: "daily" | "focus";
   request: string;
+  notice?: string; // 1단계에서 붙여 넣은 공지 원문
 }
 
 export default function NewTaskStep2() {
@@ -106,7 +102,13 @@ function Step2() {
     const fromQuery: Partial<Form> = {};
     if (params.get("title")) fromQuery.title = params.get("title")!;
     if (params.get("type")) fromQuery.type = params.get("type") as AssignmentType;
-    if (params.get("desc")) fromQuery.request = params.get("desc")!;
+    if (params.get("title")) {
+      try {
+        fromQuery.notice = window.sessionStorage.getItem("remind:notice") || undefined;
+      } catch {
+        /* 무시 */
+      }
+    }
     if (!params.get("title") && saved) setForm(saved);
     else setForm({ ...base, ...fromQuery });
   }, [profile, form, params]);
@@ -134,6 +136,7 @@ function Step2() {
       await app.createDraft({
         title: form.title.trim(),
         description: form.request.trim() || undefined,
+        sourceText: form.notice || undefined,
         dueAt: new Date(`${form.date}T${form.time}`).toISOString(),
         type: form.type,
         // 매일 조금씩: 내 유형 그대로(마감 몰입형이면 균등) / 한 번에 집중: 마감 몰입형 방식

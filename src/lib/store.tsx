@@ -38,7 +38,7 @@ export interface Ctx {
   updateProfile(patch: Partial<UserProfile>): void;
   /** 과제 등록 1단계: 세분화 + 일정 생성 -> draft (S-04 -> S-05) */
   createDraft(
-    input: Pick<Assignment, "title" | "description" | "dueAt" | "type" | "persona"> & { totalMin?: number },
+    input: Pick<Assignment, "title" | "description" | "sourceText" | "dueAt" | "type" | "persona"> & { totalMin?: number },
   ): Promise<string>;
   /** draft 수정 후 일정 다시 생성 (C-05, B-06) */
   regenerateDraft(a: Assignment): Promise<void>;

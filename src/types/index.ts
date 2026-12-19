@@ -54,7 +54,8 @@ export interface SubTask {
 export interface Assignment {
   id: string;
   title: string;
-  description?: string;
+  description?: string; // 추가 요청
+  sourceText?: string; // 과제 추가 때 붙여 넣은 공지 원문
   dueAt: string;
   type: AssignmentType;
   status?: string; // 서버 과제 상태 (done 이면 완료)
