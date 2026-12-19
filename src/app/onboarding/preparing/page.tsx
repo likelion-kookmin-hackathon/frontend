@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useRequireProfile } from "@/components/useRequireProfile";
+import Character from "@/components/Character";
 import Icon from "@/components/Icon";
 import { PERSONA_INFO } from "@/lib/labels";
 
@@ -62,7 +63,7 @@ export default function Preparing() {
   return (
     <main className="app onb prep">
       <div className="prep-char">
-        <div className="ph-circle">캐릭터</div>
+        <Character gender={p.gender} size={140} />
       </div>
       <h1 className="onb-title center">{p.nickname}님에게 꼭 맞는<br />과제 일정을 만들고 있어요</h1>
       <p className="onb-sub center">잠시만 기다려 주세요</p>

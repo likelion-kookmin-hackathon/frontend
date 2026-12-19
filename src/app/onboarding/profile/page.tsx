@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import OnbHeader from "@/components/OnbHeader";
+import Character from "@/components/Character";
 import Icon from "@/components/Icon";
 import { ONB_KEY } from "@/lib/labels";
 
@@ -70,7 +71,7 @@ export default function OnbProfile() {
             {(["female", "male"] as const).map((g) => (
               <button key={g} className={`gender-card${gender === g ? " on" : ""}`} onClick={() => setGender(g)} aria-pressed={gender === g}>
                 <span className="tick">{gender === g && <Icon name="check" />}</span>
-                <span className="char-ph">{g === "female" ? "여자 캐릭터" : "남자 캐릭터"}</span>
+                <Character gender={g} size={128} />
                 <b>{g === "female" ? "여자" : "남자"}</b>
               </button>
             ))}
