@@ -153,8 +153,11 @@ export async function fetchServerState(cur: AppState): Promise<Partial<AppState>
   const me: any = meR.status === "fulfilled" ? meR.value : null;
   if (!cur.profile && me?.type_primary) {
     out.profile = {
-      nickname: me.nickname ?? "사용자",
+      nickname: me.name ?? "사용자",
       major: me.major ?? "",
+      gender: me.gender ?? null,
+      school: me.school ?? undefined,
+      grade: me.grade ?? undefined,
       dailyHours: 3,
       preferredTime: "night",
       focusMinutes: 60,
@@ -165,6 +168,17 @@ export async function fetchServerState(cur: AppState): Promise<Partial<AppState>
     };
   }
   return out;
+}
+
+/** 화면 프로필 -> PATCH /me 본문. 서버 필드명은 name (nickname 아님), 바뀐 값만 보낸다 */
+function meBody(p: Partial<UserProfile>): Record<string, unknown> {
+  const b: Record<string, unknown> = {};
+  if (p.nickname !== undefined && p.nickname.trim()) b.name = p.nickname.trim();
+  if (p.major !== undefined) b.major = p.major.trim() || null;
+  if (p.school !== undefined) b.school = p.school.trim() || null;
+  if (p.grade !== undefined) b.grade = p.grade ?? null;
+  if (p.gender !== undefined) b.gender = p.gender ?? null;
+  return b;
 }
 
 /** 서버 Proposal -> 화면용 Proposal */
@@ -268,14 +282,12 @@ export function makeServer(d: Deps): Partial<Ctx> & { sync(): Promise<AppState> 
 
     setProfile(p: UserProfile) {
       d.set((s) => ({ ...s, profile: p }));
-      // 닉네임·전공 등은 서버에도 저장 (실패해도 앱은 계속 동작)
-      call("PATCH", "/me", { nickname: p.nickname, major: p.major }, { quiet: true }).catch((e) => console.warn("PATCH /me", e));
+      // 프로필은 서버에도 저장 (실패해도 앱은 계속 동작)
+      call("PATCH", "/me", meBody(p), { quiet: true }).catch((e) => console.warn("PATCH /me", e));
     },
     updateProfile(patch: Partial<UserProfile>) {
       d.set((s) => (s.profile ? { ...s, profile: { ...s.profile, ...patch } } : s));
-      const body: Record<string, unknown> = {};
-      if (patch.nickname !== undefined) body.nickname = patch.nickname;
-      if (patch.major !== undefined) body.major = patch.major;
+      const body = meBody(patch);
       if (Object.keys(body).length) call("PATCH", "/me", body, { quiet: true }).catch((e) => console.warn("PATCH /me", e));
     },
 
