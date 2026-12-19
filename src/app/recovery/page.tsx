@@ -19,6 +19,7 @@ export default function Recovery() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [more, setMore] = useState(false);
+  const [error, setError] = useState("");
   const p = app.state.proposal;
 
   if (!app.ready) return <main className="app muted">불러오는 중…</main>;
@@ -34,9 +35,17 @@ export default function Recovery() {
   const titleOf = (id: string) => app.state.assignments.find((a) => a.id === id)?.title ?? "";
   const riskIds = Object.keys(p.riskBefore).filter((id) => p.riskBefore[id].level !== "done" || p.riskAfter[id].level !== "done");
 
-  function accept() {
-    app.acceptProposal();
-    router.push("/home");
+  async function accept() {
+    setBusy(true);
+    setError("");
+    try {
+      await app.acceptProposal();
+      router.push("/home");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "수락하지 못했어요.");
+    } finally {
+      setBusy(false);
+    }
   }
   function discard() {
     app.discardProposal();
@@ -56,6 +65,7 @@ export default function Recovery() {
       <h1 style={{ fontSize: 22 }}>{TITLE[p.kind]}</h1>
       <p className="muted">마음에 들면 수락해 주세요. 수락하기 전에는 일정이 바뀌지 않아요.</p>
       {p.message && <div className="banner">{p.message}</div>}
+      {error && <div className="warn-box">{error}</div>}
 
       <h2>마감 위험도</h2>
       {riskIds.map((id) => (

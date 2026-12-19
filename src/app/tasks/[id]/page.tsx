@@ -7,7 +7,8 @@ import RiskBadge from "@/components/RiskBadge";
 import ProgressBar from "@/components/ProgressBar";
 import SlotRow from "@/components/SlotRow";
 import { ASSIGNMENT_TYPE_LABEL } from "@/lib/labels";
-import { calcProgress, calcRisk } from "@/lib/risk";
+import { calcProgress } from "@/lib/risk";
+import { riskOf } from "@/lib/riskOf";
 import { dDay, dDayLabel, fmtDate, fmtMin, getNow } from "@/lib/time";
 
 /** S-06 과제 상세(체크리스트): 완료 체크(D-03), 진행률(D-04), 위험도(D-05), 재조정(D-06), 긴급 마감 모드(D-07) */
@@ -21,7 +22,7 @@ export default function TaskDetail() {
   const a = state.assignments.find((x) => x.id === id);
   const fb = state.feedback[id];
 
-  const risk = useMemo(() => (a ? calcRisk(a, state, getNow()) : null), [a, state]);
+  const risk = useMemo(() => (a ? riskOf(a, state, getNow()) : null), [a, state]);
   const grouped = useMemo(() => {
     const m = new Map<string, typeof state.slots>();
     for (const s of state.slots.filter((x) => x.assignmentId === id)) {

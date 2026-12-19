@@ -7,7 +7,7 @@ import SlotRow from "@/components/SlotRow";
 import Sparkline from "@/components/Sparkline";
 import Icon from "@/components/Icon";
 import { APP_NAME, ASSIGNMENT_TYPE_LABEL, PERSONA_INFO } from "@/lib/labels";
-import { calcRisk } from "@/lib/risk";
+import { riskOf } from "@/lib/riskOf";
 import { dayKey, dDay, dDayLabel, fmtMin, fmtTime, getNow, slotMinutes } from "@/lib/time";
 import { WEEK_LABELS, doneMinutesByDay, longDate, startOfWeek, weekDays, weekOfMonthLabel } from "@/lib/week";
 
@@ -19,7 +19,7 @@ export default function Home() {
   const now = getNow();
 
   const risks = useMemo(
-    () => Object.fromEntries(state.assignments.map((a) => [a.id, calcRisk(a, state, getNow())])),
+    () => Object.fromEntries(state.assignments.map((a) => [a.id, riskOf(a, state, getNow())])),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [state],
   );
