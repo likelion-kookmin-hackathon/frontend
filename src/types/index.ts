@@ -139,6 +139,47 @@ export interface EmergencyResponse {
   subtasks: SubTask[]; // 필수만 남기고 축소/생략 반영된 작업 목록
 }
 
+export type FeedbackKind = "tight" | "ok" | "loose";
+
+export interface FeedbackResult {
+  kind: FeedbackKind;
+  message: string;
+  beforeMin: number; // 하루 최대 작업량 (분) 변경 전
+  afterMin: number;
+}
+
+/** 복구 제안에서 작업 하나의 변경 전/후 */
+export interface ProposalChange {
+  title: string;
+  assignmentTitle: string;
+  before: string[]; // "12/15(화) 20:00~21:00"
+  after: string[];
+  missed?: boolean; // 못 한 조각이 속한 작업 (맨 위에 표시)
+}
+
+/** 긴급 모드에서 작업별 분류 */
+export interface EmergencyItem {
+  title: string;
+  importance: Importance; // required 필수 / reducible 축소 / optional 생략
+  beforeMin: number;
+  afterMin: number;
+}
+
+/** 복구 제안: 수락 전까지 저장되지 않는 새 일정 (못 했어요 / 재조정 / 긴급 모드) */
+export interface Proposal {
+  id: string;
+  kind: "missed" | "reschedule" | "emergency";
+  assignmentId?: string;
+  message?: string;
+  changes: ProposalChange[];
+  riskBefore: Record<string, RiskResult>;
+  riskAfter: Record<string, RiskResult>;
+  unscheduled: { assignmentId: string; title: string; minutes: number }[];
+  suggestEmergency: string[]; // 복구해도 위험한 과제 id
+  emergencyItems?: EmergencyItem[];
+  next: { slots: Slot[]; assignments: Assignment[] }; // 수락하면 이것으로 교체
+}
+
 /** 앱 전체 상태 (localStorage 저장) */
 export interface AppState {
   profile: UserProfile | null;
@@ -151,6 +192,10 @@ export interface AppState {
   corrections: Partial<Record<AssignmentType, number>>;
   /** 완료 후 피드백: 하루 최대 작업량 조정 배율 */
   loadFactor: number;
+  /** 수락 대기 중인 복구 제안 */
+  proposal: Proposal | null;
+  /** 과제별 완료 피드백 결과 */
+  feedback: Record<string, FeedbackResult>;
   /** 등록 중인 과제 (S-04 → S-05, 확정 전) */
   draft: {
     assignment: Assignment;

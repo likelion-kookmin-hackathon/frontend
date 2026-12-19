@@ -2,7 +2,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useRequireProfile } from "@/components/useRequireProfile";
-import { PERSONA_INFO, PREFERRED_TIME_LABEL } from "@/lib/labels";
+import { ASSIGNMENT_TYPE_LABEL, PERSONA_INFO, PREFERRED_TIME_LABEL } from "@/lib/labels";
+import type { AssignmentType } from "@/types";
 import { USE_MOCK } from "@/lib/api";
 import { getDemoNow, setDemoNow, toLocalInput, getNow } from "@/lib/time";
 
@@ -38,6 +39,18 @@ export default function MyPage() {
         <input id="hours" type="range" min={1} max={8} step={0.5} value={p.dailyHours} onChange={(e) => app.updateProfile({ dailyHours: Number(e.target.value) })} />
         <span className="muted">바꾼 뒤 홈에서 "AI 일정 재조정"을 누르면 반영돼요.</span>
       </div>
+
+      <h2>나의 시간 보정 리포트</h2>
+      {Object.keys(state.corrections).length === 0 ? (
+        <p className="muted">과제를 끝내고 피드백을 남기면 유형별로 얼마나 더 걸리는지 알려 드려요.</p>
+      ) : (
+        (Object.entries(state.corrections) as [AssignmentType, number][]).map(([t, k]) => (
+          <div key={t} className="card">
+            <b>{ASSIGNMENT_TYPE_LABEL[t]}</b> 과제는{" "}
+            {k > 1.05 ? `예상보다 ${k.toFixed(1)}배 걸려요` : k < 0.95 ? `예상보다 ${(1 / k).toFixed(1)}배 빨리 끝나요` : "예상과 비슷하게 끝나요"}
+          </div>
+        ))
+      )}
 
       <h2>최근 계획은 어땠나요?</h2>
       <div className="row">

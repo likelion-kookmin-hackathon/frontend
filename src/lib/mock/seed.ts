@@ -79,6 +79,8 @@ export function makeSeed(now: Date): AppState {
     unavailable: [defaultSleepBlock(uid("un"))],
     corrections: {}, // 완료 기록이 쌓이면 보정 계수가 채워짐 (⑦)
     loadFactor: 1,
+    proposal: null,
+    feedback: {},
     draft: null,
   };
 }
