@@ -123,3 +123,32 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--primary); outli
 .tabs .fab svg { width: 26px; height: 26px; }
 .fc-missed { opacity: 0.4; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* 홈 */
+.home-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.brand { display: inline-flex; align-items: center; gap: 6px; color: var(--primary); font-weight: 800; font-size: 16px; }
+.accent { color: var(--primary); }
+.hero-card { background: linear-gradient(135deg, #e9ecff, #dfe5ff); border: 1px solid var(--line); border-radius: 20px; padding: 18px; margin-bottom: 14px; }
+.hero-top { display: flex; justify-content: space-between; gap: 12px; }
+.hero-title { font-size: 20px; font-weight: 800; line-height: 1.35; margin: 4px 0 6px; }
+.char { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 0 0 auto; }
+.ph-circle { width: 76px; height: 76px; border-radius: 50%; border: 1px dashed #aab1e8; background: rgba(255, 255, 255, 0.7); display: grid; place-items: center; font-size: 12px; color: #8a90c4; }
+.big { font-size: 22px; font-weight: 800; }
+.pill.hot { background: #ff4f86; color: #fff; }
+.pill.gray { background: #eef0f6; color: var(--muted); }
+.due-card.today { background: #fff1f5; border-color: #ffc9d8; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; padding: 12px 6px; }
+.week .wd { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.week .num { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-weight: 600; }
+.week .num.has { background: var(--tint); color: var(--primary); }
+.week .num.due { background: #ffe9ef; color: #d6336c; }
+.week .num.today { background: var(--primary); color: #fff; }
+.big-num { font-size: 24px; font-weight: 800; }
+.delta { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.delta.up { background: var(--tint); color: var(--primary); }
+.delta.down { background: #fdecec; color: var(--danger); }
+.sum-grid { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; margin-top: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.sum-grid div { display: flex; flex-direction: column; gap: 2px; }
+.sum-grid b { font-size: 20px; }
+.badge-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.ph-box { aspect-ratio: 1 / 1; border-radius: 12px; border: 1px dashed #b8bde6; background: #f0f1fb; color: #8a90c4; font-size: 11px; display: grid; place-items: center; }
