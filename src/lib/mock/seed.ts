@@ -1,4 +1,4 @@
-import type { AppState, Assignment, FixedEvent, UserProfile } from "@/types";
+import type { AppState, Assignment, FixedEvent, Slot, UserProfile } from "@/types";
 import { generateSchedule } from "../scheduler";
 import { makeSubtasks } from "./breakdown";
 import { classifyPersona } from "../persona";
@@ -49,6 +49,24 @@ export function makeSeed(now: Date): AppState {
     mk("팀 발표 준비", "presentation", at(9, 14, 0)),
   ];
 
+  // 지난 2주 완료 기록 (홈의 주간 성장 카드 데모용)
+  const history: Slot[] = [];
+  for (let i = -13; i <= -1; i++) {
+    if (at(i, 12).getDay() === 6) continue; // 토요일은 쉬는 날
+    const min = i % 2 === 0 ? 90 : 60;
+    const start = at(i, 21);
+    history.push({
+      id: uid("hist"),
+      assignmentId: "history",
+      subtaskId: "history",
+      title: "지난 작업",
+      start: start.toISOString(),
+      end: new Date(start.getTime() + min * 60000).toISOString(),
+      done: true,
+      missed: false,
+    });
+  }
+
   const res = generateSchedule({ profile, assignments, doneSlots: [], fixedEvents, now: now.toISOString() });
   return {
     profile,
@@ -56,7 +74,7 @@ export function makeSeed(now: Date): AppState {
       ...a,
       plan: { ...res.stats[a.id], generatedAt: now.toISOString() },
     })),
-    slots: res.slots,
+    slots: [...history, ...res.slots],
     fixedEvents,
     unavailable: [defaultSleepBlock(uid("un"))],
     corrections: {}, // 완료 기록이 쌓이면 보정 계수가 채워짐 (⑦)

@@ -1,5 +1,8 @@
 import type { AssignmentType, PersonaType, PreferredTime, RiskLevel, SurveyAnswers } from "@/types";
 
+// 서비스 이름은 팀에서 정하면 여기만 바꾸세요 (임시)
+export const APP_NAME = "Re:mind";
+
 export const PERSONA_INFO: Record<
   PersonaType,
   { emoji: string; name: string; trait: string; method: string }
