@@ -29,6 +29,8 @@ const EMPTY: AppState = {
 
 export interface Ctx {
   ready: boolean;
+  /** 서버 모드에서 첫 불러오기가 실패했을 때의 메시지 (프로필 확인 전이라 온보딩으로 보내면 안 됨) */
+  loadError: string | null;
   /** true 면 실제 백엔드와 연결된 상태 */
   serverMode: boolean;
   /** 서버 데이터 다시 불러오기 (목 모드에서는 아무것도 안 함) */
@@ -183,14 +185,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   // 처음 열 때 서버 데이터 불러오기 (서버가 잠자고 있으면 최대 1분 걸려요)
+  // 서버 모드: 저장된 프로필이 없으면 첫 불러오기가 끝날 때까지 화면에 ready 를 알리지 않는다
+  // (안 그러면 로그인 직후 홈이 "프로필 없음"으로 보고 로그인 화면으로 보내 무한 반복)
+  const [synced, setSynced] = useState(USE_MOCK);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [syncTry, setSyncTry] = useState(0);
   useEffect(() => {
     if (!ready || !server) return;
-    server.sync().catch(reportError);
-  }, [ready, server]);
+    setLoadError(null);
+    server
+      .sync()
+      .then(() => setSynced(true))
+      .catch((e) => {
+        reportError(e);
+        setLoadError(e instanceof Error ? e.message : "서버에서 불러오지 못했어요.");
+      });
+  }, [ready, server, syncTry]);
+  const shownReady = ready && (synced || !!state.profile);
 
   const mock = useMemo<Ctx>(
     () => ({
-      ready,
+      ready: shownReady,
+      loadError,
       serverMode: false,
       refresh: async () => {},
       state,
@@ -361,7 +377,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       loadSeed: () => setState(makeSeed(getNow())),
       reset: () => setState(EMPTY),
     }),
-    [ready, state, runSchedule, buildProposal, router],
+    [shownReady, loadError, state, runSchedule, buildProposal, router],
   );
   const value = useMemo<Ctx>(() => {
     if (!server) return mock;
@@ -387,10 +403,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       addFixedEvent: safe(over.addFixedEvent as (b: never, o?: never) => Promise<void>, undefined),
       serverMode: true,
       refresh: async () => {
+        if (loadError) return setSyncTry((n) => n + 1);
         await sync();
       },
     } as Ctx;
-  }, [mock, server]);
+  }, [mock, server, loadError]);
 
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }
