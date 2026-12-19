@@ -1,39 +1,82 @@
 "use client";
+import { useEffect, useRef } from "react";
 import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import interactionPlugin from "@fullcalendar/interaction";
 import koLocale from "@fullcalendar/core/locales/ko";
 import type { EventClickArg, EventInput } from "@fullcalendar/core";
+import { dayKey } from "@/lib/time";
+
+const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 
 interface Props {
   events: EventInput[];
   now: Date;
+  mode: "month" | "week"; // 월간 달력 / 주간 시간표
+  date: Date; // 보고 있는 날짜 (이전/다음 버튼은 부모가 관리)
+  selectedDay: string; // "YYYY-MM-DD"
   onSelect: (eventId: string) => void;
+  onDateClick?: (date: Date) => void;
 }
 
-/** 주간 캘린더 (⑨). 이벤트 색·텍스트는 부모(calendar 페이지)에서 만든 events 로 결정 */
-export default function CalendarView({ events, now, onSelect }: Props) {
+/** FullCalendar 래퍼. 헤더(월 이동, 월간/주간)는 부모가 그리고, 이 컴포넌트는 본문만 그린다 */
+export default function CalendarView({ events, now, mode, date, selectedDay, onSelect, onDateClick }: Props) {
+  const ref = useRef<FullCalendar>(null);
+  useEffect(() => {
+    ref.current?.getApi().gotoDate(date);
+  }, [date]);
+
   return (
     <FullCalendar
+      ref={ref}
+      key={mode}
       plugins={[timeGridPlugin, dayGridPlugin, interactionPlugin]}
-      initialView="timeGridWeek"
-      initialDate={now}
+      initialView={mode === "month" ? "dayGridMonth" : "timeGridWeek"}
+      initialDate={date}
       now={now}
       nowIndicator
       locale={koLocale}
-      headerToolbar={{ left: "prev,next today", center: "title", right: "timeGridWeek,timeGridDay" }}
+      headerToolbar={false}
       allDaySlot={false}
-      slotMinTime="08:00:00"
-      slotMaxTime="24:00:00"
-      displayEventTime={false}
-      dayHeaderFormat={{ weekday: "narrow", day: "numeric" }}
-      titleFormat={{ month: "long", day: "numeric" }}
+      fixedWeekCount={false}
+      dayMaxEvents={3}
+      moreLinkContent={(a) => `+${a.num}`}
+      dayCellContent={mode === "month" ? (a) => String(a.date.getDate()) : undefined}
+      dayCellClassNames={(a) => (dayKey(a.date) === selectedDay ? ["sel"] : [])}
+      firstDay={mode === "month" ? 0 : 1}
+      weekends={mode === "month"}
+      dayHeaderFormat={{ weekday: "narrow" }}
+      dayHeaderContent={
+        mode === "week"
+          ? (a) => (
+              <div className="wh">
+                <span>{WEEK[a.date.getDay()]}</span>
+                <b>{a.date.getDate()}</b>
+              </div>
+            )
+          : undefined
+      }
+      slotMinTime="09:00:00"
+      slotMaxTime="22:00:00"
+      slotDuration="01:00:00"
+      slotLabelInterval="01:00:00"
       slotLabelFormat={{ hour: "numeric", hour12: false }}
-      expandRows
+      displayEventTime={false}
+      eventContent={
+        mode === "week"
+          ? (a) => (
+              <div className="wev">
+                <b>{a.event.title}</b>
+                <span>{a.event.start ? `${String(a.event.start.getHours()).padStart(2, "0")}:${String(a.event.start.getMinutes()).padStart(2, "0")}` : ""}</span>
+              </div>
+            )
+          : undefined
+      }
       height="auto"
       events={events}
       eventClick={(arg: EventClickArg) => onSelect(arg.event.id)}
+      dateClick={(arg) => onDateClick?.(arg.date)}
     />
   );
 }
