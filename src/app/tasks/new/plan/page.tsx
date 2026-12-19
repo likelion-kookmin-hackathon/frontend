@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useRequireProfile } from "@/components/useRequireProfile";
 import WizardHeader from "@/components/WizardHeader";
+import Icon from "@/components/Icon";
 import RiskBadge from "@/components/RiskBadge";
 import { calcRisk } from "@/lib/risk";
 import { dDay, dayKey, fmtMin, getNow, slotMinutes } from "@/lib/time";
@@ -78,25 +79,28 @@ export default function NewTaskStep3() {
       <WizardHeader step={3} />
       <h1>AI가 계획을 짰어요!</h1>
 
-      <div className="hero">
-        <div className="t">{a.title}</div>
-        {last ? (
-          <>
-            <div className="d">
-              {last.getMonth() + 1}월 {last.getDate()}일 완료 예정
-            </div>
-            <div className="muted">
-              {daysBefore > 0 ? `마감 ${daysBefore}일 전` : "마감 당일"} · 총 {fmtMin(total)}
-              {hasRevision ? " (수정 전용 시간 포함)" : ""}
-            </div>
-          </>
-        ) : (
-          <div className="d">배치할 시간이 없어요</div>
-        )}
-        <div className="row" style={{ marginTop: 8 }}>
-          <RiskBadge level={risk.level} />
-          <span className="muted">{risk.reason}</span>
+      <div className="hero plan-hero">
+        <div className="hero-text">
+          <div className="t">{a.title}</div>
+          {last ? (
+            <>
+              <div className="d">
+                {last.getMonth() + 1}월 {last.getDate()}일 완료 예정
+              </div>
+              <div className="muted">
+                {daysBefore > 0 ? `마감 ${daysBefore}일 전` : "마감 당일"} · 총 {fmtMin(total)}
+                {hasRevision ? " (수정 전용 시간 포함)" : ""}
+              </div>
+            </>
+          ) : (
+            <div className="d">배치할 시간이 없어요</div>
+          )}
         </div>
+        <span className="flag-ph" aria-hidden="true"><Icon name="flag" /></span>
+      </div>
+      <div className="row" style={{ margin: "-8px 0 14px" }}>
+        <RiskBadge level={risk.level} />
+        <span className="muted">{risk.reason}</span>
       </div>
 
       <h2>세부 일정</h2>
@@ -116,7 +120,7 @@ export default function NewTaskStep3() {
                 </span>
                 {sub && (
                   <button className="edit" aria-label={`${sub.title} 시간 수정`} onClick={() => setEditing({ id: sub.id, min: sub.estimateMin })}>
-                    ✎
+                    <Icon name="pencil" />
                   </button>
                 )}
               </div>
