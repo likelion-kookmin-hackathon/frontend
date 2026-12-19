@@ -9,6 +9,7 @@ import { parseNotice } from "@/lib/parseNotice";
 import { ASSIGNMENT_TYPE_LABEL } from "@/lib/labels";
 
 const WIZARD_KEY = "deadline-nav:wizard";
+const NOTICE_KEY = "remind:notice"; // 2단계(info)에서 같은 키로 읽는다
 
 /** 과제 추가 1/3: 과제명 + 과제 공지 입력. 공지에서 유형·마감을 찾아 2단계에 채워 줌 */
 export default function NewTaskStep1() {
@@ -32,10 +33,11 @@ export default function NewTaskStep1() {
     if (parsed) {
       params.set("type", parsed.type);
       if (parsed.due) params.set("due", parsed.due.toISOString());
-      params.set("desc", notice.trim());
     }
     try {
       window.sessionStorage.removeItem(WIZARD_KEY);
+      // 공지 원문은 길 수 있어 주소 대신 세션에 넣는다 (과제 상세 '과제 공지'에 보여 줌)
+      window.sessionStorage.setItem(NOTICE_KEY, notice.trim());
     } catch {
       /* 무시 */
     }

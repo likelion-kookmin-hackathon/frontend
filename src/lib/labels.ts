@@ -141,3 +141,11 @@ export const FOCUS_CHIP = ["30분 집중", "1시간 집중", "2시간 이상 집
 
 /** 온보딩 입력을 단계 사이에 잠깐 저장하는 sessionStorage 키 */
 export const ONB_KEY = "remind:onboarding";
+
+/** 선호 시간대의 시간 범위 (과제 추가 2단계, 과제 상세) */
+export const PREF_RANGE: Record<PreferredTime, string> = {
+  morning: "06:00 – 12:00",
+  afternoon: "12:00 – 18:00",
+  night: "18:00 – 24:00",
+  dawn: "00:00 – 06:00",
+};

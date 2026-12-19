@@ -90,6 +90,8 @@ export async function fetchServerState(cur: AppState): Promise<Partial<AppState>
         id: String(base.id ?? item.id),
         title: base.title ?? item.title,
         description: base.description ?? undefined,
+        sourceText: base.source_text ?? undefined,
+        persona: personaFromMode(base.distribution_mode),
         dueAt: base.due_at ?? item.due_at,
         type: categoryFromServer(base.category ?? item.category),
         status: base.status ?? item.status,
@@ -173,6 +175,12 @@ export async function fetchServerState(cur: AppState): Promise<Partial<AppState>
     };
   }
   return out;
+}
+
+/** 서버 분배 방식 -> 과제별 유형 (MODE_BY_PERSONA 의 반대). 없으면 사용자 유형을 따른다 */
+function personaFromMode(m: string | null | undefined): Assignment["persona"] {
+  const hit = (Object.entries(MODE_BY_PERSONA) as [NonNullable<Assignment["persona"]>, string][]).find(([, v]) => v === m);
+  return hit?.[0];
 }
 
 /** 화면 프로필 -> PATCH /me 본문. 서버 필드명은 name (nickname 아님), 바뀐 값만 보낸다 */
@@ -301,6 +309,7 @@ export function makeServer(d: Deps): Partial<Ctx> & { sync(): Promise<AppState> 
       const created: any = await call("POST", "/assignments", {
         title: rest.title,
         description: rest.description || undefined,
+        source_text: rest.sourceText || undefined,
         category: CATEGORY_TO_SERVER[rest.type],
         due_at: rest.dueAt,
         ...(persona ? { distribution_mode: MODE_BY_PERSONA[persona] } : {}),
