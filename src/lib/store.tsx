@@ -2,7 +2,9 @@
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { AppState, Assignment, FeedbackKind, FeedbackResult, FixedEvent, Proposal, ProposalChange, Slot, UnavailableBlock, UserProfile } from "@/types";
-import { api } from "./api";
+import { USE_MOCK, api } from "./api";
+import { makeServer } from "./serverActions";
+import { reportError } from "./backend";
 import { getNow, uid } from "./time";
 import { makeSeed } from "./mock/seed";
 import { allFixedEvents, defaultSleepBlock } from "./recurring";
@@ -10,7 +12,7 @@ import { scaleSubtasks } from "./subtasks";
 import { calcRisk, updateCorrection } from "./risk";
 import { fmtDate, fmtTime } from "./time";
 
-const KEY = "deadline-nav:state:v1";
+const KEY = USE_MOCK ? "deadline-nav:state:v1" : "deadline-nav:state:server";
 
 const EMPTY: AppState = {
   profile: null,
@@ -25,8 +27,12 @@ const EMPTY: AppState = {
   draft: null,
 };
 
-interface Ctx {
+export interface Ctx {
   ready: boolean;
+  /** true 면 실제 백엔드와 연결된 상태 */
+  serverMode: boolean;
+  /** 서버 데이터 다시 불러오기 (목 모드에서는 아무것도 안 함) */
+  refresh(): Promise<void>;
   state: AppState;
   setProfile(p: UserProfile): void;
   updateProfile(patch: Partial<UserProfile>): void;
@@ -47,18 +53,18 @@ interface Ctx {
   proposeReschedule(): Promise<void>;
   /** 긴급 모드 제안 */
   proposeEmergency(assignmentId: string): Promise<void>;
-  acceptProposal(): void;
+  acceptProposal(): Promise<void>;
   discardProposal(): void;
   /** 과제 완료 후 피드백: 하루 최대 작업량과 보정 계수 조정 */
-  submitFeedback(assignmentId: string, kind: FeedbackKind): FeedbackResult | null;
+  submitFeedback(assignmentId: string, kind: FeedbackKind): Promise<FeedbackResult | null>;
   /** AI 일정 재조정 (D-06): 미완료 조각을 남은 일정에 재분배 */
   reschedule(): Promise<void>;
   /** 긴급 마감 모드 (D-07) */
   applyEmergency(assignmentId: string): Promise<void>;
   setLoadFactor(f: number): void;
-  addFixedEvent(e: Omit<FixedEvent, "id">): void;
+  addFixedEvent(e: Omit<FixedEvent, "id">, opts?: { propose?: boolean }): void | Promise<void>;
   /** 반복 불가용 시간 (수면, 알바 등) */
-  addUnavailable(b: Omit<UnavailableBlock, "id">): void;
+  addUnavailable(b: Omit<UnavailableBlock, "id">, opts?: { propose?: boolean }): void | Promise<void>;
   removeUnavailable(id: string): void;
   deleteAssignment(id: string): void;
   loadSeed(): void;
@@ -167,9 +173,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [runSchedule],
   );
 
-  const value = useMemo<Ctx>(
+  // 실제 서버 모드: 서버 동작이 목 동작을 덮어쓴다
+  const server = useMemo(
+    () =>
+      USE_MOCK
+        ? null
+        : makeServer({ get: () => ref.current, set: (fn) => setState(fn), push: (p) => router.push(p) }),
+    [router],
+  );
+
+  // 처음 열 때 서버 데이터 불러오기 (서버가 잠자고 있으면 최대 1분 걸려요)
+  useEffect(() => {
+    if (!ready || !server) return;
+    server.sync().catch(reportError);
+  }, [ready, server]);
+
+  const mock = useMemo<Ctx>(
     () => ({
       ready,
+      serverMode: false,
+      refresh: async () => {},
       state,
       setProfile: (p) =>
         setState((s) => ({
@@ -259,7 +282,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         router.push("/recovery");
       },
 
-      acceptProposal: () =>
+      acceptProposal: async () =>
         setState((s) =>
           s.proposal
             ? { ...s, assignments: s.proposal.next.assignments, slots: s.proposal.next.slots, proposal: null }
@@ -267,7 +290,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ),
       discardProposal: () => setState((s) => ({ ...s, proposal: null })),
 
-      submitFeedback(assignmentId, kind) {
+      async submitFeedback(assignmentId, kind) {
         const cur = ref.current;
         const a = cur.assignments.find((x) => x.id === assignmentId);
         if (!a || !cur.profile) return null;
@@ -340,6 +363,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }),
     [ready, state, runSchedule, buildProposal, router],
   );
+  const value = useMemo<Ctx>(() => {
+    if (!server) return mock;
+    const { sync, ...over } = server;
+    // 호출하는 화면에서 따로 에러를 처리하지 않는 동작은 에러를 상단 배너로 보여주고 삼킨다
+    const safe = <A extends unknown[], R>(fn: (...a: A) => Promise<R>, fallback: R) =>
+      (async (...a: A) => {
+        try {
+          return await fn(...a);
+        } catch (e) {
+          reportError(e);
+          return fallback;
+        }
+      });
+    return {
+      ...mock,
+      ...over,
+      markMissed: safe(over.markMissed!, undefined),
+      proposeReschedule: safe(over.proposeReschedule!, undefined),
+      proposeEmergency: safe(over.proposeEmergency!, undefined),
+      submitFeedback: safe(over.submitFeedback!, null),
+      addUnavailable: safe(over.addUnavailable as (b: never, o?: never) => Promise<void>, undefined),
+      addFixedEvent: safe(over.addFixedEvent as (b: never, o?: never) => Promise<void>, undefined),
+      serverMode: true,
+      refresh: async () => {
+        await sync();
+      },
+    } as Ctx;
+  }, [mock, server]);
 
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }

@@ -5,7 +5,7 @@ import type { EventInput } from "@fullcalendar/core";
 import Icon from "@/components/Icon";
 import { useRequireProfile } from "@/components/useRequireProfile";
 import { RISK_COLOR } from "@/lib/labels";
-import { calcRisk } from "@/lib/risk";
+import { riskOf } from "@/lib/riskOf";
 import { allFixedEvents, DAY_LABELS, DAY_ORDER } from "@/lib/recurring";
 import { dDay, dDayLabel, dayKey, fmtTime, getNow } from "@/lib/time";
 import { startOfWeek, weekDays } from "@/lib/week";
@@ -54,7 +54,7 @@ export default function CalendarPage() {
   });
 
   const risks = useMemo(
-    () => Object.fromEntries(state.assignments.map((a) => [a.id, calcRisk(a, state, getNow())])),
+    () => Object.fromEntries(state.assignments.map((a) => [a.id, riskOf(a, state, getNow())])),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [state],
   );
@@ -160,19 +160,19 @@ export default function CalendarPage() {
     setBusy(true);
     try {
       if (f.repeat === "weekly") {
-        app.addUnavailable({ label: f.title.trim(), days: f.days, start: f.start, end: f.end, kind: f.kind });
+        await app.addUnavailable({ label: f.title.trim(), days: f.days, start: f.start, end: f.end, kind: f.kind }, { propose: true });
       } else {
-        app.addFixedEvent({
+        await app.addFixedEvent({
           title: f.title.trim(),
           kind: f.kind,
           start: new Date(`${f.date}T${f.start}:00`).toISOString(),
           end: new Date(`${f.date}T${f.end}:00`).toISOString(),
-        });
+        }, { propose: true });
       }
       setAdding(false);
       setF({ ...f, title: "", days: [], date: "" });
       // 진행 중인 과제가 있으면 바뀐 시간표 기준으로 복구 제안을 보여 준다 (조모임 시연 흐름)
-      if (state.assignments.length > 0) {
+      if (!app.serverMode && state.assignments.length > 0) {
         await new Promise((r) => setTimeout(r, 120));
         await app.proposeReschedule();
       }

@@ -45,6 +45,7 @@ export interface Assignment {
   description?: string;
   dueAt: string;
   type: AssignmentType;
+  status?: string; // 서버 과제 상태 (done 이면 완료)
   persona?: PersonaType; // 과제별 분배 방식 직접 선택 (없으면 사용자 주 유형)
   subtasks: SubTask[]; // 순서 = 선행 관계 (앞 작업이 끝나야 다음 작업)
   emergency?: boolean; // 긴급 마감 모드 적용 여부
@@ -168,6 +169,7 @@ export interface EmergencyItem {
 /** 복구 제안: 수락 전까지 저장되지 않는 새 일정 (못 했어요 / 재조정 / 긴급 모드) */
 export interface Proposal {
   id: string;
+  serverId?: number; // 실제 서버 제안 번호 (수락할 때 사용)
   kind: "missed" | "reschedule" | "emergency";
   assignmentId?: string;
   message?: string;
@@ -201,5 +203,8 @@ export interface AppState {
     assignment: Assignment;
     slots: Slot[]; // 이 과제를 추가했을 때의 전체 미완료 조각 (확정 시 교체)
     stats: ScheduleResponse["stats"];
+    risk?: RiskResult; // 서버가 계산한 위험도 (실제 서버 모드)
   } | null;
+  /** 서버가 계산한 과제별 위험도 (실제 서버 모드) */
+  serverRisks?: Record<string, RiskResult>;
 }
