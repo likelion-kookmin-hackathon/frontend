@@ -344,3 +344,17 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--primary); outli
 .room .cnt { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 13px; }
 .room .cnt svg { width: 16px; height: 16px; }
 .toast { position: fixed; left: 50%; bottom: 110px; transform: translateX(-50%); background: rgba(27, 31, 59, 0.92); color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 13px; z-index: 50; }
+
+/* ===== 과제 추가 최종 시안 ===== */
+.notice-box { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px 12px 38px; }
+.notice-box .pen { position: absolute; left: 12px; top: 14px; color: var(--muted); display: grid; }
+.notice-box .pen svg { width: 18px; height: 18px; }
+.notice-box textarea { border: 0; padding: 0; background: transparent; width: 100%; min-height: 150px; outline: none; font-size: 14px; line-height: 1.55; }
+.notice-box textarea:focus { outline: none; }
+.plan-hero { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 18px; border-radius: 20px; }
+.plan-hero .hero-text { flex: 1; }
+.plan-hero .t { color: var(--ink); opacity: 0.8; }
+.flag-ph { width: 72px; height: 72px; border-radius: 18px; background: rgba(255, 255, 255, 0.6); color: var(--primary); display: grid; place-items: center; flex: none; }
+.flag-ph svg { width: 40px; height: 40px; }
+.tl .edit { display: grid; place-items: center; }
+.tl .edit svg { width: 18px; height: 18px; }

@@ -6,6 +6,7 @@ import WizardHeader from "@/components/WizardHeader";
 import { DAY_LABELS, DAY_ORDER, daysLabel } from "@/lib/recurring";
 import { fmtMin, getNow, dayKey } from "@/lib/time";
 import Icon from "@/components/Icon";
+import { ASSIGNMENT_TYPE_LABEL } from "@/lib/labels";
 import type { AssignmentType } from "@/types";
 
 const WIZARD_KEY = "deadline-nav:wizard";
@@ -36,7 +37,6 @@ function PickBox({ icon, text, type, value, onChange, label }: { icon: "calendar
 
 const TYPE_CHIPS: { value: AssignmentType; label: string }[] = [
   { value: "report", label: "보고서" },
-  { value: "coding", label: "코딩" }, // 디자인에는 없음 (서버 카테고리에 있어서 유지)
   { value: "presentation", label: "발표" },
   { value: "exam", label: "시험" },
   { value: "other", label: "기타" },
@@ -154,12 +154,7 @@ function Step2() {
       <h1>과제 정보를 입력해 주세요</h1>
 
       <div className="field">
-        <label htmlFor="title">과제명</label>
-        <input id="title" value={form.title} onChange={(e) => set("title", e.target.value)} />
-      </div>
-
-      <div className="field">
-        <label htmlFor="date">마감 일시</label>
+        <label>마감 일시</label>
         <div className="row">
           <PickBox icon="calendar" type="date" label="마감 날짜" value={form.date} onChange={(v) => v && set("date", v)} text={`${Number(form.date.slice(5, 7))}월 ${Number(form.date.slice(8, 10))}일`} />
           <PickBox icon="clock" type="time" label="마감 시간" value={form.time} onChange={(v) => v && set("time", v)} text={form.time} />
@@ -169,7 +164,7 @@ function Step2() {
       <div className="field">
         <label>과제 유형</label>
         <div className="chips">
-          {TYPE_CHIPS.map((c) => (
+          {[...TYPE_CHIPS, ...(TYPE_CHIPS.some((c) => c.value === form.type) ? [] : [{ value: form.type, label: ASSIGNMENT_TYPE_LABEL[form.type] }])].map((c) => (
             <button key={c.value} className={`chip${form.type === c.value ? " on" : ""}`} onClick={() => set("type", c.value)} aria-pressed={form.type === c.value}>
               {c.label}
             </button>
@@ -205,7 +200,7 @@ function Step2() {
       <div className="field">
         <div className="row between">
           <label>
-            선호 시간대 <span className="muted sub">· AI가 이 시간은 피해서 계획해요</span>
+            선호 시간대 <span className="muted sub">· AI가 이 시간대에 맞춰 계획해요</span>
           </label>
         </div>
         <div className="card slim">
@@ -219,7 +214,9 @@ function Step2() {
 
       <div className="field">
         <div className="row between">
-          <label>바쁜 시간</label>
+          <label>
+            바쁜 시간 <span className="muted sub">· AI가 이 시간은 피해서 계획해요</span>
+          </label>
           <button className="link-btn" onClick={() => setShowAdd(!showAdd)}>
             + 추가
           </button>
@@ -268,7 +265,7 @@ function Step2() {
 
       <div className="field">
         <label htmlFor="req">추가 요청</label>
-        <textarea id="req" rows={3} value={form.request} onChange={(e) => set("request", e.target.value)} placeholder="EX) 마감 하루 전까지 끝내고 싶어요." />
+        <textarea id="req" rows={2} value={form.request} onChange={(e) => set("request", e.target.value)} placeholder="EX) 마감 하루 전까지 끝내고 싶어요." />
       </div>
 
       {error && <p className="error">{error}</p>}

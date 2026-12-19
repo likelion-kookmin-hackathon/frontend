@@ -54,6 +54,7 @@ const PATHS: Record<string, React.ReactNode> = {
       <path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5M18 8v6M15 11h6" />
     </>
   ),
+  pencil: <path d="M4 20h4L19 9l-4-4L4 16v4zM13.500 6.500l4 4" />,
   bell: (
     <>
       <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />
