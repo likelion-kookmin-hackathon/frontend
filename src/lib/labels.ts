@@ -98,3 +98,46 @@ export const SURVEY: {
 
 export const PREFERRED_TIME_BY_INDEX: PreferredTime[] = ["morning", "afternoon", "night", "dawn"];
 export const FOCUS_MIN_BY_INDEX: (30 | 60 | 120)[] = [30, 60, 120];
+
+/** 유형 결과 화면: 한 줄 소개 */
+export const PERSONA_TAGLINE: Record<PersonaType, string> = {
+  planner: "계획을 세우고\n꾸준히 실천하는 타입이에요.",
+  crammer: "마감이 가까워질수록\n집중력이 올라가는 타입이에요.",
+  perfectionist: "세부 작업에\n시간을 많이 쓰는 타입이에요.",
+  procrastinator: "시작이 가장 어려운\n타입이에요.",
+};
+
+/** 유형 결과 화면: "AI는 이렇게 일정을 짜요" 4줄 (icon 은 Icon 이름) */
+export const PERSONA_HOW: Record<PersonaType, { icon: "flag" | "clock" | "chart" | "calendar"; title: string; desc: string }[]> = {
+  planner: [
+    { icon: "flag", title: "마감일까지 균등하게 나눠요", desc: "매일 비슷한 양으로 배치해요" },
+    { icon: "clock", title: "선호하는 시간에 먼저 넣어요", desc: "{time} 시간에 {focus}씩 배치해요" },
+    { icon: "chart", title: "위험도를 꾸준히 안전하게", desc: "계획이 밀리면 바로 알려 드려요" },
+    { icon: "calendar", title: "여유 시간 1일을 남겨요", desc: "마감 하루 전에는 일정을 비워 둬요" },
+  ],
+  crammer: [
+    { icon: "flag", title: "중간 마감을 하나 둬요", desc: "마감 3일 전에 초안 점검 일정을 넣어요" },
+    { icon: "clock", title: "마감 전에 집중 블록을 몰아요", desc: "{time} 시간에 {focus}씩 배치해요" },
+    { icon: "chart", title: "위험도는 ‘주의’까지만", desc: "더 미뤄지면 일정을 당겨서 알려 드려요" },
+    { icon: "calendar", title: "여유 시간 1일을 남겨요", desc: "마감 하루 전에는 일정을 비워 둬요" },
+  ],
+  perfectionist: [
+    { icon: "flag", title: "단계마다 제한 시간을 둬요", desc: "한 단계에 너무 오래 머물지 않게 도와요" },
+    { icon: "clock", title: "수정 전용 시간을 확보해요", desc: "{time} 시간에 {focus}씩 배치해요" },
+    { icon: "chart", title: "위험도는 일찍 알려 드려요", desc: "고치다 마감이 밀리기 전에 알려 드려요" },
+    { icon: "calendar", title: "여유 시간 1일을 남겨요", desc: "마감 하루 전에는 일정을 비워 둬요" },
+  ],
+  procrastinator: [
+    { icon: "flag", title: "첫 작업은 15분 미션이에요", desc: "부담 없이 오늘 바로 시작해요" },
+    { icon: "clock", title: "작은 조각으로 나눠 배치해요", desc: "{time} 시간에 {focus}씩 배치해요" },
+    { icon: "chart", title: "위험도를 자주 확인해 드려요", desc: "밀리기 전에 먼저 알려 드려요" },
+    { icon: "calendar", title: "여유 시간 1일을 남겨요", desc: "마감 하루 전에는 일정을 비워 둬요" },
+  ],
+};
+
+export const START_CHIP = ["나오자마자 시작", "일주일 전 시작", "1~2일 전 시작", "당일 시작"];
+export const KEEP_CHIP = ["계획은 대부분 지켜요", "계획은 절반쯤", "계획은 거의 못 지켜요"];
+export const FOCUS_CHIP = ["30분 집중", "1시간 집중", "2시간 이상 집중"];
+
+/** 온보딩 입력을 단계 사이에 잠깐 저장하는 sessionStorage 키 */
+export const ONB_KEY = "remind:onboarding";

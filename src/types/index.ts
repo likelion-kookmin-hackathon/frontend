@@ -15,7 +15,19 @@ export interface SurveyAnswers {
   focus: 0 | 1 | 2; // 30분 / 1시간 / 2시간 이상
 }
 
+/** 온보딩에서 고른 수업 (매주 반복) */
+export interface Course {
+  name: string;
+  section?: string; // "1분반"
+  days: number[]; // 0=일 … 6=토
+  start: string; // "HH:mm"
+}
+
 export interface UserProfile {
+  gender?: "female" | "male" | null; // 캐릭터 모습 (마이에서 변경 예정)
+  school?: string;
+  grade?: number;
+  courses?: Course[];
   nickname: string;
   major: string;
   dailyHours: number; // 하루 작업 가능 시간 (A-05)
