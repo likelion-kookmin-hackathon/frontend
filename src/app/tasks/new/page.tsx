@@ -1,76 +1,103 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useRequireProfile } from "@/components/useRequireProfile";
-import { ASSIGNMENT_TYPE_LABEL } from "@/lib/labels";
-import { getNow, toLocalInput } from "@/lib/time";
+import WizardHeader from "@/components/WizardHeader";
+import { fmtDate, getNow } from "@/lib/time";
 import type { AssignmentType } from "@/types";
 
-/** S-04 과제 등록: 과제명·설명(B-01), 마감일(B-02), 과제 유형(B-03) -> AI 세분화 + 일정 생성 */
-export default function NewTask() {
+const WIZARD_KEY = "deadline-nav:wizard";
+
+// TODO(⑧): 강의계획서·시간표 불러오기가 생기면 실제 추천 과제로 교체. 지금은 와이어프레임 예시 데이터
+const SUGGESTIONS: { title: string; course: string; dueInDays: number; type: AssignmentType; ph: string }[] = [
+  { title: "운영체제 보고서 초안", course: "운영체제", dueInDays: 4, type: "report", ph: "문서" },
+  { title: "디자인 발표 슬라이드", course: "미디어 디자인", dueInDays: 5, type: "presentation", ph: "슬라이드" },
+  { title: "메모리 관리 기법 정리", course: "운영체제", dueInDays: 7, type: "other", ph: "메모" },
+];
+
+/** 과제 추가 1/3: 추천 과제에서 고르거나 직접 입력 */
+export default function NewTaskStep1() {
   const app = useRequireProfile();
   const router = useRouter();
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [due, setDue] = useState(() => {
-    const d = getNow();
-    d.setDate(d.getDate() + 5);
-    d.setHours(23, 59, 0, 0);
-    return toLocalInput(d);
-  });
-  const [type, setType] = useState<AssignmentType>("report");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [now, setNow] = useState<Date | null>(null);
+  const [selected, setSelected] = useState<number | null>(0);
+  const [custom, setCustom] = useState("");
 
-  async function submit() {
-    if (!title.trim() || !due) return;
-    setLoading(true);
-    setError("");
-    try {
-      await app.createDraft({
-        title: title.trim(),
-        description: description.trim() || undefined,
-        dueAt: new Date(due).toISOString(),
-        type,
-      });
-      router.push("/tasks/new/plan");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "일정을 만들지 못했어요. 다시 시도해 주세요.");
-    } finally {
-      setLoading(false);
+  useEffect(() => setNow(getNow()), []);
+  if (!app.state.profile || !now) return <main className="app muted">불러오는 중…</main>;
+
+  const due = (days: number) => {
+    const d = new Date(now);
+    d.setDate(d.getDate() + days);
+    d.setHours(23, 59, 0, 0);
+    return d;
+  };
+  const canNext = custom.trim() !== "" || selected !== null;
+
+  function next() {
+    const params = new URLSearchParams();
+    if (custom.trim()) {
+      params.set("title", custom.trim());
+    } else if (selected !== null) {
+      const s = SUGGESTIONS[selected];
+      params.set("title", s.title);
+      params.set("due", due(s.dueInDays).toISOString());
+      params.set("type", s.type);
     }
+    try {
+      window.sessionStorage.removeItem(WIZARD_KEY);
+    } catch {
+      /* 무시 */
+    }
+    router.push(`/tasks/new/info?${params.toString()}`);
   }
 
   return (
-    <main className="app">
-      <h1>새 과제 등록</h1>
-      <div className="field">
-        <label htmlFor="title">과제명</label>
-        <input id="title" value={title} onChange={(e) => setTitle(e.target.value)} />
+    <main className="app has-cta">
+      <WizardHeader step={1} />
+      <h1>어떤 과제를 추가할까요?</h1>
+      <p className="muted">추천 과제에서 고르거나 직접 입력해요.</p>
+
+      <h2>추천 과제</h2>
+      {SUGGESTIONS.map((s, i) => (
+        <button
+          key={s.title}
+          className={`opt-card${selected === i && !custom.trim() ? " on" : ""}`}
+          onClick={() => {
+            setSelected(i);
+            setCustom("");
+          }}
+          aria-pressed={selected === i && !custom.trim()}
+        >
+          <span className="ph">{s.ph}</span>
+          <span className="txt">
+            <b>{s.title}</b>
+            <span className="muted">
+              {s.course} · {fmtDate(due(s.dueInDays)).replace(/\(.\)/, "").replace("/", "월 ")}일 마감
+            </span>
+          </span>
+          <span className="radio" />
+        </button>
+      ))}
+
+      <h2>직접 입력</h2>
+      <input
+        value={custom}
+        onChange={(e) => {
+          setCustom(e.target.value);
+          if (e.target.value.trim()) setSelected(null);
+        }}
+        placeholder="과제명을 입력해 주세요"
+        aria-label="과제명 직접 입력"
+      />
+
+      <div className="cta-bar">
+        <div className="inner">
+          <button disabled={!canNext} onClick={next}>
+            다음
+          </button>
+        </div>
       </div>
-      <div className="field">
-        <label htmlFor="desc">과제 설명 (선택)</label>
-        <textarea id="desc" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
-      </div>
-      <div className="field">
-        <label htmlFor="due">마감일</label>
-        <input id="due" type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} />
-      </div>
-      <div className="field">
-        <label htmlFor="type">과제 유형</label>
-        <select id="type" value={type} onChange={(e) => setType(e.target.value as AssignmentType)}>
-          {(Object.keys(ASSIGNMENT_TYPE_LABEL) as AssignmentType[]).map((k) => (
-            <option key={k} value={k}>
-              {ASSIGNMENT_TYPE_LABEL[k]}
-            </option>
-          ))}
-        </select>
-      </div>
-      {/* TODO(P2, B-07) 과제 안내문 파일 업로드 */}
-      {error && <p className="error">{error}</p>}
-      <button className="full" disabled={!title.trim() || loading} onClick={submit}>
-        {loading ? "AI가 일정을 만드는 중…" : "일정 만들기"}
-      </button>
     </main>
   );
 }

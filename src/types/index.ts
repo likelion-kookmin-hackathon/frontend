@@ -76,6 +76,16 @@ export interface FixedEvent {
   kind: FixedEventKind;
 }
 
+/** 반복되는 불가용 시간 (수면, 알바 등). 과제 추가 2단계에서 입력 */
+export interface UnavailableBlock {
+  id: string;
+  label: string;
+  days: number[]; // 0=일 … 6=토
+  start: string; // "HH:mm"
+  end: string; // "HH:mm" (start 보다 작으면 자정을 넘기는 것으로 처리)
+  kind: FixedEventKind;
+}
+
 export type RiskLevel = "safe" | "caution" | "danger" | "done";
 
 export interface RiskResult {
@@ -135,6 +145,8 @@ export interface AppState {
   assignments: Assignment[];
   slots: Slot[];
   fixedEvents: FixedEvent[];
+  /** 반복 불가용 시간 (일정 생성·위험도 계산 때 날짜별 고정 일정으로 펼쳐서 사용) */
+  unavailable: UnavailableBlock[];
   /** 과제 유형별 개인 보정 계수 k (⑦) */
   corrections: Partial<Record<AssignmentType, number>>;
   /** 완료 후 피드백: 하루 최대 작업량 조정 배율 */

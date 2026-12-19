@@ -3,6 +3,7 @@ import { generateSchedule } from "../scheduler";
 import { makeSubtasks } from "./breakdown";
 import { classifyPersona } from "../persona";
 import { uid } from "../time";
+import { defaultSleepBlock } from "../recurring";
 
 /** 데모용 샘플 데이터: 페르소나 "정하은"의 한 주 (완벽주의형·밤 작업, 수·목 저녁 알바) */
 export function makeSeed(now: Date): AppState {
@@ -57,6 +58,7 @@ export function makeSeed(now: Date): AppState {
     })),
     slots: res.slots,
     fixedEvents,
+    unavailable: [defaultSleepBlock(uid("un"))],
     corrections: {}, // 완료 기록이 쌓이면 보정 계수가 채워짐 (⑦)
     loadFactor: 1,
     draft: null,
