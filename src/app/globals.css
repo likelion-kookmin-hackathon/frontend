@@ -492,3 +492,77 @@ button.plain.accent { color: var(--primary); font-weight: 700; }
 .toggle span { width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); transition: transform 0.2s; }
 .toggle.on { background: var(--primary); }
 .toggle.on span { transform: translateX(18px); }
+
+/* 집중 타이머 설정 시트 */
+.sheet-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(15, 18, 40, 0.55); display: flex; align-items: flex-end; justify-content: center; }
+.sheet { width: 100%; max-width: 480px; max-height: 92vh; overflow-y: auto; background: #fff; border-radius: 22px 22px 0 0; padding: 8px 18px 22px; animation: sheet-up 0.22s ease-out; }
+@keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.sheet-handle { width: 40px; height: 4px; border-radius: 4px; background: #dfe1ee; margin: 2px auto 10px; }
+.sheet-title { margin: 0; font-size: 20px; }
+.sheet .seg { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 8px 0 0; }
+.ts-target { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: var(--tint); }
+.ts-target .ti, .ts-toggle .ti { width: 34px; height: 34px; border-radius: 10px; background: #fff; color: var(--primary); display: grid; place-items: center; flex: 0 0 auto; }
+.ts-target .ti svg, .ts-toggle .ti svg { width: 18px; height: 18px; }
+.ts-target .tt, .ts-toggle .tt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ts-target .tt small, .ts-toggle .tt small { font-size: 12px; }
+.ts-pick { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.ts-pick button { text-align: left; padding: 10px 12px; border-radius: 10px; background: #f5f6fc; color: var(--ink); border: 1px solid transparent; font-weight: 600; font-size: 14px; }
+.ts-pick button.on { border-color: var(--primary); color: var(--primary); }
+.ts-label { margin-top: 18px; }
+.ts-label small { font-size: 12px; }
+.ts-stepper { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; padding: 6px; border-radius: 12px; background: #eceefa; }
+.ts-stepper button { width: 38px; height: 38px; border-radius: 10px; border: 0; background: #fff; color: var(--ink); font-size: 20px; font-weight: 700; line-height: 1; padding: 0; display: grid; place-items: center; }
+.ts-stepper button:disabled { opacity: 0.4; }
+.ts-bgs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+.ts-bgs button { display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: 0; padding: 0; color: var(--muted); }
+.ts-bgs .thumb { width: 100%; aspect-ratio: 1; border-radius: 12px; background: #f0f1f8; display: grid; place-items: center; overflow: hidden; border: 2px solid transparent; }
+.ts-bgs .thumb img { width: 100%; height: 100%; object-fit: cover; }
+.ts-bgs .thumb small { font-size: 11px; }
+.ts-bgs button.on { color: var(--primary); font-weight: 700; }
+.ts-bgs button.on .thumb { border-color: var(--primary); }
+.ts-bgs button:disabled { opacity: 0.6; }
+.ts-toggle { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.ts-toggle .ti { background: var(--tint); }
+.ts-sum { margin: 18px 0 10px; text-align: center; font-size: 13px; }
+.sheet .onb-cta { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.sheet .onb-cta svg { width: 16px; height: 16px; fill: currentColor; }
+
+/* 집중 화면: 영상 + 타이머 */
+.focus-screen { position: relative; max-width: 480px; height: 100dvh; margin: 0 auto; overflow: hidden; background: #0d1330; }
+.focus-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.focus-skip { position: absolute; right: 14px; bottom: 24px; z-index: 2; background: rgba(0, 0, 0, 0.4); color: #fff; border: 0; border-radius: 999px; padding: 8px 14px; font-size: 13px; }
+.focus-card { position: absolute; top: 14px; left: 12px; right: 12px; z-index: 2; background: rgba(255, 255, 255, 0.96); border-radius: 20px; padding: 14px 16px 8px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25); animation: fade-in 0.3s ease-out; }
+.focus-card.done { padding: 20px 18px; text-align: center; }
+.focus-card .fc-title { font-size: 20px; }
+@keyframes fade-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+.fc-top { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.fc-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #e6f7ee; color: #1f9d6b; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.focus-card.break .fc-badge, .focus-pill.break .live + b { color: #b07a00; }
+.focus-card.break .fc-badge { background: #fff4d6; }
+.live { width: 8px; height: 8px; border-radius: 50%; background: #1f9d6b; display: inline-block; flex: 0 0 auto; }
+.break .live { background: #e0a100; }
+.fc-task { flex: 1; min-width: 0; font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fc-exit { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 10px; border: 0; background: #f0f1f6; color: var(--ink); font-size: 12px; font-weight: 700; }
+.fc-exit svg { width: 14px; height: 14px; }
+.fc-main { display: flex; align-items: baseline; gap: 6px; }
+.fc-time { font-size: 44px; font-weight: 800; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+.fc-pp { margin-left: auto; align-self: center; width: 52px; height: 52px; border-radius: 50%; border: 0; background: #6a5cf0; color: #fff; display: grid; place-items: center; }
+.fc-pp svg, .focus-pill .pp svg { width: 20px; height: 20px; stroke-width: 2.6; }
+.fc-bar { height: 6px; border-radius: 6px; background: #eceefa; margin: 10px 0 12px; overflow: hidden; }
+.fc-bar div { height: 100%; background: #6a5cf0; border-radius: 6px; transition: width 0.25s linear; }
+.fc-foot { display: flex; align-items: center; gap: 8px; }
+.fc-foot small { font-size: 12px; }
+.avatars { display: inline-flex; }
+.avatars i { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 10px; font-weight: 700; color: #fff; border: 2px solid #fff; margin-left: -6px; }
+.avatars i:first-child { margin-left: 0; background: #6a5cf0; }
+.avatars i:nth-child(2) { background: #3b82f6; }
+.avatars i:nth-child(3) { background: #1f9d6b; }
+.avatars i:nth-child(4) { background: #f08c2e; }
+.fc-today { margin-left: auto; color: var(--muted); }
+.fc-today b { color: var(--ink); }
+.fc-handle { width: 36px; height: 4px; border-radius: 4px; background: #dfe1ee; margin: 8px auto 0; }
+.focus-pill { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 2; display: inline-flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; border-radius: 999px; border: 0; background: rgba(255, 255, 255, 0.96); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); color: var(--ink); animation: fade-in 0.3s ease-out; }
+.focus-pill b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.focus-pill small { font-size: 12px; color: var(--muted); }
+.focus-pill .pp { width: 34px; height: 34px; border-radius: 50%; background: #6a5cf0; color: #fff; display: grid; place-items: center; }
+.focus-pill .pp svg { width: 16px; height: 16px; }
