@@ -195,6 +195,45 @@ export interface Proposal {
 }
 
 /** 앱 전체 상태 (localStorage 저장) */
+/** 서버가 계산한 홈 숫자 (GET /dashboard 의 today·week·unchecked_blocks·briefing). 목 모드에서는 없음 */
+export interface ServerBlockRef {
+  id: number;
+  assignment_id: number;
+  task_title: string;
+  assignment_title: string;
+  start_at: string;
+  end_at: string;
+}
+export interface ServerHome {
+  today: {
+    planned_minutes: number;
+    done_minutes: number;
+    progress: number; // 0~1
+    blocks_total: number;
+    blocks_done: number;
+    current_block: ServerBlockRef | null;
+    next_block: ServerBlockRef | null;
+  };
+  week: {
+    assignments_total: number;
+    assignments_done: number;
+    assignments_upcoming: number;
+    focus_minutes: number;
+    last_week_focus_minutes: number;
+    focus_change: number | null; // 지난주 대비 비율 (0.25 = 25% 증가), 비교 불가면 null
+  };
+  unchecked: ServerBlockRef[];
+  briefing: {
+    level: "safe" | "caution" | "danger";
+    headline: string;
+    message: string;
+    action: "replan" | "check_blocks" | null;
+    assignment_id: number | null;
+    shortage_minutes: number;
+    block_id: number | null;
+  } | null;
+}
+
 export interface AppState {
   profile: UserProfile | null;
   assignments: Assignment[];
@@ -210,6 +249,8 @@ export interface AppState {
   proposal: Proposal | null;
   /** 과제별 완료 피드백 결과 */
   feedback: Record<string, FeedbackResult>;
+  /** 서버 홈 숫자 (서버 모드에서만) */
+  serverHome?: ServerHome | null;
   /** 등록 중인 과제 (S-04 → S-05, 확정 전) */
   draft: {
     assignment: Assignment;

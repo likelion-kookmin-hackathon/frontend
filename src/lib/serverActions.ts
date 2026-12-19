@@ -13,6 +13,7 @@ import type {
   FixedEvent,
   Proposal,
   RiskResult,
+  ServerHome,
   Slot,
   UnavailableBlock,
   UserProfile,
@@ -147,7 +148,11 @@ export async function fetchServerState(cur: AppState): Promise<Partial<AppState>
     for (const r of listOf(repR.value, "report")) if (typeof r.k === "number") corrections[categoryFromServer(r.category)] = r.k;
   }
 
-  const out: Partial<AppState> = { assignments, slots, unavailable, fixedEvents, corrections, serverRisks };
+  const serverHome: ServerHome | null = dash?.today && dash?.week
+    ? { today: dash.today, week: dash.week, unchecked: listOf(dash.unchecked_blocks), briefing: dash.briefing ?? null }
+    : null;
+
+  const out: Partial<AppState> = { assignments, slots, unavailable, fixedEvents, corrections, serverRisks, serverHome };
 
   // 이 기기에 프로필이 없고 서버에 유형이 있으면 임시 프로필을 만든다 (시연용 시드 사용자 등)
   const me: any = meR.status === "fulfilled" ? meR.value : null;
@@ -510,6 +515,7 @@ export function makeServer(d: Deps): Partial<Ctx> & { sync(): Promise<AppState> 
         feedback: {},
         draft: null,
         serverRisks: {},
+        serverHome: null,
       }));
     },
   };
