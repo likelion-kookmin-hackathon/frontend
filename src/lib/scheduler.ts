@@ -22,11 +22,12 @@ import { dayKey } from "./time";
 
 export const UNIT_MIN = 15;
 const UNIT_MS = UNIT_MIN * 60000;
+// 마감 전 버퍼(시간). 기능명세서 §7.3: 1일 / 0.5일 / 1일 / 1.5일
 const BUFFER_H: Record<PersonaType, number> = {
-  planner: 12,
-  crammer: 6,
+  planner: 24,
+  crammer: 12,
   perfectionist: 24,
-  procrastinator: 12,
+  procrastinator: 36,
 };
 const PREF_RANGE: Record<PreferredTime, [number, number]> = {
   morning: [8, 12],
