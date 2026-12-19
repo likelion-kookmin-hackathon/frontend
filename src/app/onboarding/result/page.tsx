@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useRequireProfile } from "@/components/useRequireProfile";
+import Character from "@/components/Character";
 import Icon from "@/components/Icon";
 import {
   FOCUS_CHIP,
@@ -33,7 +34,7 @@ export default function OnboardingResult() {
       <button className="icon-btn back-abs" aria-label="뒤로" onClick={() => router.push("/onboarding/survey")}>
         <Icon name="back" />
       </button>
-      <div className="type-circle">유형 캐릭터</div>
+      <div className="type-circle"><Character gender={p.gender} size={104} /></div>
       <p className="muted center">{p.nickname}님의 작업 유형은</p>
       <h1 className="type-name">{info.name}</h1>
       <p className="tagline">{PERSONA_TAGLINE[p.primaryType]}</p>
