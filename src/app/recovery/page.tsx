@@ -11,6 +11,12 @@ const TITLE = {
   reschedule: "남은 일정을 다시 짰어요",
   emergency: "긴급 모드 제안이에요",
 } as const;
+// 위험도 비교의 왼쪽은 '원래 계획'이 아니라 제안을 받지 않았을 때의 상태
+const SIDE = {
+  missed: ["그대로 두면", "다시 짜면"],
+  reschedule: ["지금", "다시 짜면"],
+  emergency: ["지금", "긴급 모드"],
+} as const;
 const PRIORITY = { required: "필수", reducible: "축소", optional: "생략" } as const;
 
 /** 복구 제안: 변경 전/후를 비교하고 수락하거나 취소 (수락 전까지 저장되지 않음) */
@@ -72,10 +78,10 @@ export default function Recovery() {
         <div key={id} className="card">
           <div className="row between">
             <b>{titleOf(id)}</b>
-            <div className="row">
-              <RiskBadge level={p.riskBefore[id].level} />
+            <div className="row risk-cmp">
+              <span className="side"><RiskBadge level={p.riskBefore[id].level} /><small>{SIDE[p.kind][0]}</small></span>
               <span className="muted">→</span>
-              <RiskBadge level={p.riskAfter[id].level} />
+              <span className="side"><RiskBadge level={p.riskAfter[id].level} /><small>{SIDE[p.kind][1]}</small></span>
             </div>
           </div>
           <p className="muted" style={{ margin: "8px 0 0" }}>{p.riskAfter[id].reason}</p>

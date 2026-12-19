@@ -329,7 +329,9 @@ export default function CalendarPage() {
               {it.slot && !it.slot.done && !it.slot.missed && (
                 <div className="di-actions">
                   <button className="link-btn" onClick={() => app.toggleSlot(it.slot!.id)}>완료</button>
-                  <button className="link-btn gray" onClick={() => app.markMissed(it.slot!.id)}>못 했어요</button>
+                  {new Date(it.slot.start) <= now && (
+                    <button className="link-btn gray" onClick={() => app.markMissed(it.slot!.id)}>못 했어요</button>
+                  )}
                 </div>
               )}
               {it.slot?.done && (

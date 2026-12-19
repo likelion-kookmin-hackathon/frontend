@@ -1,6 +1,6 @@
 "use client";
 import type { Slot } from "@/types";
-import { fmtDate, fmtMin, fmtTime, slotMinutes } from "@/lib/time";
+import { fmtDate, fmtMin, fmtTime, getNow, slotMinutes } from "@/lib/time";
 
 interface Props {
   slot: Slot;
@@ -34,7 +34,7 @@ export default function SlotRow({ slot, assignmentTitle, showDate, onToggle, onM
             </span>
           </span>
         </label>
-        {onMissed && !slot.done && !slot.missed && (
+        {onMissed && !slot.done && !slot.missed && new Date(slot.start) <= getNow() && (
           <button className="secondary small" onClick={() => onMissed(slot.id)}>
             못 했어요
           </button>
