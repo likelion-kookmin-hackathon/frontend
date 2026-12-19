@@ -8,6 +8,7 @@
 import { useSyncExternalStore } from "react";
 import type { AssignmentType, FixedEventKind, PersonaType, RiskResult, Slot, SubTask } from "@/types";
 import { fmtDate, fmtTime } from "./time";
+import { AUTH_ENABLED, getAccessToken, signOut } from "./auth";
 
 export const BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || "https://remind-backend-4aw1.onrender.com").replace(/\/$/, "");
 export const DEMO_TOKEN = process.env.NEXT_PUBLIC_DEMO_TOKEN;
@@ -70,12 +71,23 @@ export async function call<T = any>(
   const timer = setTimeout(() => ctrl.abort(), o.timeoutMs ?? 60000);
   if (!o.quiet) setStatus({ pending: status.pending + 1 });
   try {
+    const token = await getAccessToken();
     const res = await fetch(`${BASE}${path}`, {
       method,
-      headers: { ...(body !== undefined ? { "Content-Type": "application/json" } : {}), ...(o.headers ?? {}) },
+      headers: {
+        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(o.headers ?? {}),
+      },
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: ctrl.signal,
     });
+    if (res.status === 401 && token && AUTH_ENABLED) {
+      // 로그인이 만료됐거나 잘못된 토큰: 다시 로그인
+      await signOut();
+      window.location.href = "/onboarding";
+      throw new ApiError(401, "로그인이 만료됐어요. 다시 로그인해 주세요.");
+    }
     if (!res.ok) {
       let detail: unknown = null;
       try {

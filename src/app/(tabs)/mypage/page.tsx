@@ -5,6 +5,7 @@ import { useRequireProfile } from "@/components/useRequireProfile";
 import { ASSIGNMENT_TYPE_LABEL, PERSONA_INFO, PREFERRED_TIME_LABEL } from "@/lib/labels";
 import type { AssignmentType } from "@/types";
 import { ENV_SERVER, USE_MOCK, isForceMock, setForceMock } from "@/lib/api";
+import { AUTH_ENABLED, signOut } from "@/lib/auth";
 import { BASE, call } from "@/lib/backend";
 import { getDemoNow, setDemoNow, toLocalInput, getNow } from "@/lib/time";
 
@@ -61,6 +62,12 @@ export default function MyPage() {
         <button className="secondary" onClick={() => app.setLoadFactor(state.loadFactor * 1.15)}>여유로웠어요</button>
       </div>
       <p className="muted">하루 최대 작업량 배율: {state.loadFactor.toFixed(2)}배</p>
+
+      {AUTH_ENABLED && (
+        <button className="secondary" style={{ width: "100%", marginTop: 16 }} onClick={async () => { await signOut(); window.location.href = "/onboarding"; }}>
+          로그아웃
+        </button>
+      )}
 
       <h2>개발자 도구</h2>
       <p className="muted">모드: {USE_MOCK ? "목데이터 (백엔드 없음)" : "실제 백엔드"}</p>

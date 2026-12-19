@@ -29,13 +29,22 @@ npm run dev        # http://localhost:3000
 | --- | --- |
 | `NEXT_PUBLIC_USE_MOCK` | `true` 면 백엔드 없이 목데이터로 동작, `false` 면 실제 백엔드 호출 |
 | `NEXT_PUBLIC_API_BASE_URL` | 백엔드 주소 (끝에 `/` 없이) |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase Project URL. 비우면 로그인 없이 데모 사용자로 동작 |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase publishable(anon) 키. 브라우저에 공개되는 키라 비밀 키를 넣지 않는다 |
 
 ## 데모 보는 법
 
-1. 온보딩 설문 → 유형 결과 → 홈
-2. 하단 탭 **마이** → "샘플 데이터 불러오기"
-3. 홈에서 "못 했어요" → 위험도 변화 확인 → "AI 일정 재조정" / "긴급 마감 모드"
-4. 마이 → "데모용 현재 시각 고정"으로 시연 시각 고정
+1. 로그인 화면에서 **시연용 테스트 계정**(이메일)으로 로그인 → 데모 사용자(정하은, 시드 데이터, 12/14 18:00)로 홈 진입
+   - 테스트 계정은 Supabase에 만들고, 백엔드 `DEMO_ACCOUNT_EMAIL`에 같은 이메일을 넣는다
+   - 다른 계정(Google 등)은 새 사용자로 온보딩부터 시작
+2. 홈에서 "못 했어요" → 위험도 변화 확인 → "AI 일정 재조정" / "긴급 마감 모드"
+3. 시연 전 데이터 되돌리기: 백엔드 `/docs`에서 `POST /demo/reset`
+
+## 로그인 구조
+
+- `src/lib/auth.ts`: Supabase 클라이언트, 이메일·Google 로그인, 로그아웃
+- `src/lib/backend.ts` `call()`: 요청마다 `Authorization: Bearer <access token>`을 붙인다. 401이면 로그아웃 후 로그인 화면으로
+- `src/app/auth/callback`: Google 로그인에서 돌아오는 곳. Supabase 대시보드 Authentication > URL Configuration 의 Redirect URLs 에 `https://<배포 주소>/auth/callback` 을 넣어야 한다
 
 ## 폴더 구조
 
