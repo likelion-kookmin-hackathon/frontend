@@ -107,7 +107,8 @@ export default function Home() {
     <main className="app">
       {/* 상단: 로고 자리 + 다크모드/알림 (아직 기능 없음) */}
       <header className="home-top">
-        <span className="logo-slot" aria-label={APP_NAME} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/logo.png" alt={APP_NAME} width={90} height={30} className="logo-home" />
         <div className="row">
           <button className="icon-btn" aria-label="알림" disabled>
             <Icon name="bell" />

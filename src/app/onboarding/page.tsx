@@ -57,7 +57,8 @@ export default function Login() {
 
   return (
     <main className="app onb">
-      <div className="logo-word" aria-label="Re:mind">Re:mind</div>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/logo.png" alt="Re:mind" width={123} height={41} className="logo-img" />
       <h1 className="onb-title">다시 만나서 반가워요</h1>
       <p className="onb-sub">로그인하면 과제 계획과 집중 기록을<br />그대로 이어서 볼 수 있어요.</p>
 
