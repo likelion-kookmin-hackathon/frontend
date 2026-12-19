@@ -12,8 +12,8 @@ import { fmtDate, fmtTime } from "./time";
 export const BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || "https://remind-backend-4aw1.onrender.com").replace(/\/$/, "");
 export const DEMO_TOKEN = process.env.NEXT_PUBLIC_DEMO_TOKEN;
 
-/** 서버 day_of_week 가 월요일=0(파이썬) 이면 true, 일요일=0 이면 false. 요일이 하루 어긋나 보이면 이 값만 바꾸세요 */
-export const SERVER_DOW_MON0 = true;
+/** 서버 day_of_week: 일요일=0 … 토요일=6 (백엔드 스키마 기준). 월요일=0 서버라면 true 로 */
+export const SERVER_DOW_MON0 = false;
 
 export class ApiError extends Error {
   status: number;
