@@ -295,22 +295,6 @@ export default function CalendarPage() {
         </div>
       </section>
 
-      {view === "week" && (
-        // 학점 카드: 시연용 고정값 (학사 연동 없음)
-        <section className="card grade-card" aria-label="학점">
-          <b>학점</b>
-          <div className="grade-grid">
-            <div>
-              <span className="muted">평균 학점</span>
-              <span><b className="accent big">4.33</b><small className="muted"> / 4.5</small></span>
-            </div>
-            <div>
-              <span className="muted">취득 학점</span>
-              <span><b className="big">36</b><small className="muted"> / 150</small></span>
-            </div>
-          </div>
-        </section>
-      )}
 
       <section className="card day-card">
         <div className="row between">
