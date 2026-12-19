@@ -47,11 +47,13 @@ export default function NewTaskStep3() {
   const hasRevision = mySlots.some((s) => s.subtaskId === "revision");
   const last = mySlots.length ? new Date(mySlots[mySlots.length - 1].end) : null;
   const daysBefore = last ? dDay(a.dueAt, last) : 0;
-  const risk = calcRisk(
-    { ...a, plan: { ...(draft.stats[a.id] ?? { freeMin: 0, unplacedMin: 0 }), generatedAt: "" } },
-    { ...state, slots: [...state.slots.filter((s) => s.done || s.missed), ...draft.slots] },
-    getNow(),
-  );
+  const risk =
+    draft.risk ??
+    calcRisk(
+      { ...a, plan: { ...(draft.stats[a.id] ?? { freeMin: 0, unplacedMin: 0 }), generatedAt: "" } },
+      { ...state, slots: [...state.slots.filter((s) => s.done || s.missed), ...draft.slots] },
+      getNow(),
+    );
 
   async function applyEdit() {
     if (!editing) return;

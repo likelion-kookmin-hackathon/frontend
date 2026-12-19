@@ -5,7 +5,8 @@ import { useRequireProfile } from "@/components/useRequireProfile";
 import RiskBadge from "@/components/RiskBadge";
 import ProgressBar from "@/components/ProgressBar";
 import { ASSIGNMENT_TYPE_LABEL } from "@/lib/labels";
-import { calcProgress, calcRisk } from "@/lib/risk";
+import { calcProgress } from "@/lib/risk";
+import { riskOf } from "@/lib/riskOf";
 import { dDay, dDayLabel, fmtTime, getNow } from "@/lib/time";
 
 /** 과제 관리: 진행중 / 완료 목록, 삭제, 추가 */
@@ -18,7 +19,7 @@ export default function Tasks() {
   const rows = useMemo(
     () =>
       state.assignments
-        .map((a) => ({ a, risk: calcRisk(a, state, getNow()), progress: calcProgress(a, state.slots) }))
+        .map((a) => ({ a, risk: riskOf(a, state, getNow()), progress: calcProgress(a, state.slots) }))
         .sort((x, y) => new Date(x.a.dueAt).getTime() - new Date(y.a.dueAt).getTime()),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [state],

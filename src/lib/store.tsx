@@ -1,13 +1,18 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import type { AppState, Assignment, FixedEvent, Slot, UnavailableBlock, UserProfile } from "@/types";
-import { api } from "./api";
+import type { AppState, Assignment, FeedbackKind, FeedbackResult, FixedEvent, Proposal, ProposalChange, Slot, UnavailableBlock, UserProfile } from "@/types";
+import { USE_MOCK, api } from "./api";
+import { makeServer } from "./serverActions";
+import { reportError } from "./backend";
 import { getNow, uid } from "./time";
 import { makeSeed } from "./mock/seed";
 import { allFixedEvents, defaultSleepBlock } from "./recurring";
 import { scaleSubtasks } from "./subtasks";
+import { calcRisk, updateCorrection } from "./risk";
+import { fmtDate, fmtTime } from "./time";
 
-const KEY = "deadline-nav:state:v1";
+const KEY = USE_MOCK ? "deadline-nav:state:v1" : "deadline-nav:state:server";
 
 const EMPTY: AppState = {
   profile: null,
@@ -17,11 +22,17 @@ const EMPTY: AppState = {
   unavailable: [],
   corrections: {},
   loadFactor: 1,
+  proposal: null,
+  feedback: {},
   draft: null,
 };
 
-interface Ctx {
+export interface Ctx {
   ready: boolean;
+  /** true 면 실제 백엔드와 연결된 상태 */
+  serverMode: boolean;
+  /** 서버 데이터 다시 불러오기 (목 모드에서는 아무것도 안 함) */
+  refresh(): Promise<void>;
   state: AppState;
   setProfile(p: UserProfile): void;
   updateProfile(patch: Partial<UserProfile>): void;
@@ -36,15 +47,24 @@ interface Ctx {
   confirmDraft(): void;
   cancelDraft(): void;
   toggleSlot(id: string): void;
-  markMissed(id: string): void;
+  /** "못 했어요": 그 조각을 못 함 처리하고 복구 제안을 만든 뒤 /recovery 로 이동 */
+  markMissed(id: string): Promise<void>;
+  /** AI 일정 재조정을 바로 적용하지 않고 제안으로 보여줌 */
+  proposeReschedule(): Promise<void>;
+  /** 긴급 모드 제안 */
+  proposeEmergency(assignmentId: string): Promise<void>;
+  acceptProposal(): Promise<void>;
+  discardProposal(): void;
+  /** 과제 완료 후 피드백: 하루 최대 작업량과 보정 계수 조정 */
+  submitFeedback(assignmentId: string, kind: FeedbackKind): Promise<FeedbackResult | null>;
   /** AI 일정 재조정 (D-06): 미완료 조각을 남은 일정에 재분배 */
   reschedule(): Promise<void>;
   /** 긴급 마감 모드 (D-07) */
   applyEmergency(assignmentId: string): Promise<void>;
   setLoadFactor(f: number): void;
-  addFixedEvent(e: Omit<FixedEvent, "id">): void;
+  addFixedEvent(e: Omit<FixedEvent, "id">, opts?: { propose?: boolean }): void | Promise<void>;
   /** 반복 불가용 시간 (수면, 알바 등) */
-  addUnavailable(b: Omit<UnavailableBlock, "id">): void;
+  addUnavailable(b: Omit<UnavailableBlock, "id">, opts?: { propose?: boolean }): void | Promise<void>;
   removeUnavailable(id: string): void;
   deleteAssignment(id: string): void;
   loadSeed(): void;
@@ -54,6 +74,7 @@ interface Ctx {
 const AppCtx = createContext<Ctx | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
   const [state, setState] = useState<AppState>(EMPTY);
   const [ready, setReady] = useState(false);
   const ref = useRef<AppState>(EMPTY);
@@ -99,9 +120,79 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return { keep, res, now };
   }, []);
 
-  const value = useMemo<Ctx>(
+  /** 복구 제안 만들기: 저장하지 않고 새 일정과 위험도 변화를 계산 */
+  const buildProposal = useCallback(
+    async (
+      kind: Proposal["kind"],
+      base: AppState,
+      extra: { assignments?: Assignment[]; assignmentId?: string } = {},
+    ): Promise<Proposal> => {
+      const assignments = extra.assignments ?? base.assignments;
+      const { keep, res, now } = await runSchedule(assignments, base);
+      const nextAssignments = assignments.map((a) => ({
+        ...a,
+        plan: { ...(res.stats[a.id] ?? { freeMin: 0, unplacedMin: 0 }), generatedAt: now.toISOString() },
+      }));
+      const nextState: AppState = { ...base, assignments: nextAssignments, slots: [...keep, ...res.slots] };
+      const fmt = (x: Slot) => `${fmtDate(x.start)} ${fmtTime(x.start)}~${fmtTime(x.end)}`;
+      const byStart = (x: Slot, y: Slot) => new Date(x.start).getTime() - new Date(y.start).getTime();
+
+      const changes: ProposalChange[] = [];
+      for (const a of nextAssignments) {
+        for (const st of a.subtasks) {
+          const before = base.slots.filter((x) => x.subtaskId === st.id && !x.done && !x.replanned).sort(byStart).map(fmt);
+          const after = res.slots.filter((x) => x.subtaskId === st.id).sort(byStart).map(fmt);
+          if (before.join("|") !== after.join("|")) {
+            const missed = base.slots.some((x) => x.subtaskId === st.id && x.missed && !x.replanned);
+            changes.push({ title: st.title, assignmentTitle: a.title, before, after, missed });
+          }
+        }
+      }
+      changes.sort((x, y) => Number(!!y.missed) - Number(!!x.missed));
+      const riskBefore: Proposal["riskBefore"] = {};
+      const riskAfter: Proposal["riskAfter"] = {};
+      for (const a of assignments) {
+        const prev = base.assignments.find((x) => x.id === a.id) ?? a;
+        riskBefore[a.id] = calcRisk(prev, base, now);
+        riskAfter[a.id] = calcRisk(nextAssignments.find((x) => x.id === a.id)!, nextState, now);
+      }
+      return {
+        id: uid("pr"),
+        kind,
+        assignmentId: extra.assignmentId,
+        changes,
+        riskBefore,
+        riskAfter,
+        unscheduled: nextAssignments
+          .filter((a) => (a.plan?.unplacedMin ?? 0) > 0)
+          .map((a) => ({ assignmentId: a.id, title: a.title, minutes: a.plan!.unplacedMin })),
+        suggestEmergency: nextAssignments.filter((a) => riskAfter[a.id].level === "danger" && !a.emergency).map((a) => a.id),
+        next: { slots: nextState.slots, assignments: nextAssignments },
+      };
+    },
+    [runSchedule],
+  );
+
+  // 실제 서버 모드: 서버 동작이 목 동작을 덮어쓴다
+  const server = useMemo(
+    () =>
+      USE_MOCK
+        ? null
+        : makeServer({ get: () => ref.current, set: (fn) => setState(fn), push: (p) => router.push(p) }),
+    [router],
+  );
+
+  // 처음 열 때 서버 데이터 불러오기 (서버가 잠자고 있으면 최대 1분 걸려요)
+  useEffect(() => {
+    if (!ready || !server) return;
+    server.sync().catch(reportError);
+  }, [ready, server]);
+
+  const mock = useMemo<Ctx>(
     () => ({
       ready,
+      serverMode: false,
+      refresh: async () => {},
       state,
       setProfile: (p) =>
         setState((s) => ({
@@ -154,11 +245,77 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           ...s,
           slots: s.slots.map((x) => (x.id === id ? { ...x, done: !x.done, missed: false } : x)),
         })),
-      markMissed: (id) =>
+      async markMissed(id) {
+        const cur = ref.current;
+        const slots = cur.slots.map((x) => (x.id === id ? { ...x, missed: true, done: false } : x));
+        const base = { ...cur, slots };
+        setState((s) => ({ ...s, slots }));
+        const proposal = await buildProposal("missed", base);
+        setState((s) => ({ ...s, proposal }));
+        router.push("/recovery");
+      },
+
+      async proposeReschedule() {
+        const proposal = await buildProposal("reschedule", ref.current);
+        setState((s) => ({ ...s, proposal }));
+        router.push("/recovery");
+      },
+
+      async proposeEmergency(assignmentId) {
+        const cur = ref.current;
+        const target = cur.assignments.find((a) => a.id === assignmentId);
+        if (!target) return;
+        const { subtasks } = await api.emergency(target);
+        const updated = cur.assignments.map((a) => (a.id === assignmentId ? { ...a, subtasks, emergency: true } : a));
+        const proposal = await buildProposal("emergency", cur, { assignments: updated, assignmentId });
+        proposal.message = "이것만 해도 제출은 돼요. 필수 작업만 남기고 나머지는 줄이거나 뺐어요.";
+        proposal.emergencyItems = target.subtasks.map((st) => {
+          const now = subtasks.find((x) => x.id === st.id);
+          return {
+            title: st.title,
+            importance: st.importance,
+            beforeMin: st.estimateMin,
+            afterMin: now?.dropped ? 0 : (now?.estimateMin ?? st.estimateMin),
+          };
+        });
+        setState((s) => ({ ...s, proposal }));
+        router.push("/recovery");
+      },
+
+      acceptProposal: async () =>
+        setState((s) =>
+          s.proposal
+            ? { ...s, assignments: s.proposal.next.assignments, slots: s.proposal.next.slots, proposal: null }
+            : s,
+        ),
+      discardProposal: () => setState((s) => ({ ...s, proposal: null })),
+
+      async submitFeedback(assignmentId, kind) {
+        const cur = ref.current;
+        const a = cur.assignments.find((x) => x.id === assignmentId);
+        if (!a || !cur.profile) return null;
+        const factor = kind === "tight" ? 0.875 : kind === "loose" ? 1.125 : 1;
+        const beforeMin = Math.round(cur.profile.dailyHours * 60 * cur.loadFactor);
+        const loadFactor = Math.min(1.5, Math.max(0.5, cur.loadFactor * factor));
+        const afterMin = Math.round(cur.profile.dailyHours * 60 * loadFactor);
+        const est = a.subtasks.filter((x) => !x.dropped).reduce((n, x) => n + x.estimateMin, 0);
+        const actual = est * (kind === "tight" ? 1.25 : kind === "loose" ? 0.85 : 1);
+        const k = updateCorrection(cur.corrections[a.type] ?? 1, actual, est);
+        const message =
+          kind === "tight"
+            ? "빡빡했군요. 다음 계획부터 하루 작업량을 줄일게요"
+            : kind === "loose"
+              ? "여유로웠군요. 다음 계획부터 하루 작업량을 조금 늘릴게요"
+              : "적당했군요. 지금 작업량을 그대로 유지할게요";
+        const result: FeedbackResult = { kind, message, beforeMin, afterMin };
         setState((s) => ({
           ...s,
-          slots: s.slots.map((x) => (x.id === id ? { ...x, missed: true, done: false } : x)),
-        })),
+          loadFactor,
+          corrections: { ...s.corrections, [a.type]: k },
+          feedback: { ...s.feedback, [assignmentId]: result },
+        }));
+        return result;
+      },
 
       async reschedule() {
         const cur = ref.current;
@@ -204,8 +361,36 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       loadSeed: () => setState(makeSeed(getNow())),
       reset: () => setState(EMPTY),
     }),
-    [ready, state, runSchedule],
+    [ready, state, runSchedule, buildProposal, router],
   );
+  const value = useMemo<Ctx>(() => {
+    if (!server) return mock;
+    const { sync, ...over } = server;
+    // 호출하는 화면에서 따로 에러를 처리하지 않는 동작은 에러를 상단 배너로 보여주고 삼킨다
+    const safe = <A extends unknown[], R>(fn: (...a: A) => Promise<R>, fallback: R) =>
+      (async (...a: A) => {
+        try {
+          return await fn(...a);
+        } catch (e) {
+          reportError(e);
+          return fallback;
+        }
+      });
+    return {
+      ...mock,
+      ...over,
+      markMissed: safe(over.markMissed!, undefined),
+      proposeReschedule: safe(over.proposeReschedule!, undefined),
+      proposeEmergency: safe(over.proposeEmergency!, undefined),
+      submitFeedback: safe(over.submitFeedback!, null),
+      addUnavailable: safe(over.addUnavailable as (b: never, o?: never) => Promise<void>, undefined),
+      addFixedEvent: safe(over.addFixedEvent as (b: never, o?: never) => Promise<void>, undefined),
+      serverMode: true,
+      refresh: async () => {
+        await sync();
+      },
+    } as Ctx;
+  }, [mock, server]);
 
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }

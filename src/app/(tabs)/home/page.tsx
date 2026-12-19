@@ -5,8 +5,9 @@ import { useRequireProfile } from "@/components/useRequireProfile";
 import RiskBadge from "@/components/RiskBadge";
 import SlotRow from "@/components/SlotRow";
 import Sparkline from "@/components/Sparkline";
+import Icon from "@/components/Icon";
 import { APP_NAME, ASSIGNMENT_TYPE_LABEL, PERSONA_INFO } from "@/lib/labels";
-import { calcRisk } from "@/lib/risk";
+import { riskOf } from "@/lib/riskOf";
 import { dayKey, dDay, dDayLabel, fmtMin, fmtTime, getNow, slotMinutes } from "@/lib/time";
 import { WEEK_LABELS, doneMinutesByDay, longDate, startOfWeek, weekDays, weekOfMonthLabel } from "@/lib/week";
 
@@ -18,7 +19,7 @@ export default function Home() {
   const now = getNow();
 
   const risks = useMemo(
-    () => Object.fromEntries(state.assignments.map((a) => [a.id, calcRisk(a, state, getNow())])),
+    () => Object.fromEntries(state.assignments.map((a) => [a.id, riskOf(a, state, getNow())])),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [state],
   );
@@ -52,6 +53,10 @@ export default function Home() {
     .sort((a, b) => new Date(a.dueAt).getTime() - new Date(b.dueAt).getTime())
     .slice(0, 3);
 
+  // 오늘의 마감 (없으면 가장 가까운 마감)
+  const dueToday = upcoming.filter((a) => dDay(a.dueAt, now) <= 0);
+  const dueList = dueToday.length ? dueToday : upcoming;
+
   // 이번 주
   const days = weekDays(now);
   const weekStart = startOfWeek(now);
@@ -73,7 +78,7 @@ export default function Home() {
   async function reschedule() {
     setBusy(true);
     try {
-      await app.reschedule();
+      await app.proposeReschedule();
     } finally {
       setBusy(false);
     }
@@ -81,38 +86,36 @@ export default function Home() {
 
   return (
     <main className="app">
-      <header className="home-head">
-        <span className="brand" aria-label={APP_NAME}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" />
-            <path d="m8 12 3 3 5-6" />
-          </svg>
-          {APP_NAME}
-        </span>
+      {/* 상단: 로고 자리 + 다크모드/알림 (아직 기능 없음) */}
+      <header className="home-top">
+        <span className="logo-slot" aria-label={APP_NAME} />
+        <div className="row">
+          <button className="icon-btn" aria-label="알림" disabled>
+            <Icon name="bell" />
+          </button>
+        </div>
       </header>
-      <h1 style={{ fontSize: 20 }}>{profile.nickname}님, 오늘도 화이팅이에요!</h1>
+
+      <div className="greet">
+        <div>
+          <p className="greet-name">반가워요, {profile.nickname}님</p>
+          <div className="bubble">오늘 놓친 과제는 없는지 확인해 볼까요?</div>
+        </div>
+        <div className="char">
+          <div className="ph-circle">캐릭터</div>
+        </div>
+      </div>
 
       {/* 오늘 진행률 */}
       <section className="hero-card" aria-label="오늘 진행률">
-        <div className="hero-top">
-          <div>
-            <div className="muted">{longDate(now)}</div>
-            <p className="hero-title">
-              {profile.nickname}님, 오늘 <span className="accent">과제 목표</span>가 준비됐어요!
-            </p>
-            <div className="muted">
-              {todayRelevant.length ? `오늘 작업 ${todayRelevant.length}개 중 ${todayDone}개 완료` : "오늘 배치된 작업이 없어요"}
-            </div>
-          </div>
-          <div className="char">
-            <div className="ph-circle">캐릭터</div>
-            <span className="pill">{PERSONA_INFO[profile.primaryType].name}</span>
-          </div>
-        </div>
+        <div className="muted">{weekOfMonthLabel(now)}</div>
+        <p className="hero-title">
+          {profile.nickname}님, 오늘 <span className="accent">과제 목표</span>가 준비됐어요!
+        </p>
+        <div className="muted">지금 진행중인 과제 마무리해 볼까요?</div>
         <div className="row between" style={{ marginTop: 14 }}>
-          <span style={{ fontWeight: 600 }}>
-            오늘 진행률 <span className="accent big">{todayPct}%</span>
-          </span>
+          <span style={{ fontWeight: 600 }}>오늘 진행률</span>
+          <span className="accent big">{todayPct}%</span>
         </div>
         <div className="bar" role="progressbar" aria-valuenow={todayPct} aria-valuemin={0} aria-valuemax={100} style={{ marginTop: 6 }}>
           <div style={{ width: `${todayPct}%` }} />
@@ -131,63 +134,47 @@ export default function Home() {
         </div>
       )}
 
-      {/* 현재 진행 중인 과제 */}
-      <section className="card">
-        <div className="muted" style={{ color: "var(--primary)", fontWeight: 600 }}>
-          현재 진행중인 과제
-        </div>
+      {/* 진행 중인 과제 */}
+      <section className="card panel">
+        <h2 className="panel-title">진행 중인 과제</h2>
         {current && nextSlot ? (
-          <>
-            <div className="row between" style={{ margin: "6px 0 2px" }}>
-              <b style={{ fontSize: 18 }}>{current.title}</b>
-              {risks[current.id] && <RiskBadge level={risks[current.id].level} />}
+          <div className="item">
+            <span className="item-icon"><Icon name="book" /></span>
+            <div className="item-body">
+              <span className="muted">작성하던 내용을 이어서 써요</span>
+              <b>{current.title}</b>
             </div>
-            <div className="muted">
-              다음 작업: {nextSlot.title} · {dayKey(new Date(nextSlot.start)) === today ? "오늘" : `${new Date(nextSlot.start).getMonth() + 1}/${new Date(nextSlot.start).getDate()}`} {fmtTime(nextSlot.start)} ({fmtMin(slotMinutes(nextSlot))})
-            </div>
-            <Link className="btn full" style={{ marginTop: 12 }} href={`/tasks/${current.id}`}>
-              과제로 돌아가기
-            </Link>
-          </>
+            <Link className="btn" href={`/tasks/${current.id}`}>이어하기</Link>
+          </div>
         ) : (
-          <p className="muted" style={{ margin: "8px 0 0" }}>
-            진행 중인 과제가 없어요. 아래 + 버튼으로 과제를 추가해 보세요.
-          </p>
+          <p className="muted" style={{ margin: 0 }}>진행 중인 과제가 없어요. 아래 + 버튼으로 과제를 추가해 보세요.</p>
         )}
       </section>
 
-      {/* 오늘의 작업: 완료 체크 / 못 했어요 */}
-      <h2>오늘의 작업</h2>
-      {todaySlots.length === 0 && <p className="muted">오늘 배치된 작업이 없어요.</p>}
-      {todaySlots.map((s) => (
-        <SlotRow key={s.id} slot={s} assignmentTitle={titleOf(s.assignmentId)} onToggle={app.toggleSlot} onMissed={app.markMissed} />
-      ))}
-
-      {/* 다가오는 마감 */}
-      <h2>다가오는 마감</h2>
-      {upcoming.length === 0 && <p className="muted">등록된 과제가 없어요.</p>}
-      {upcoming.map((a) => {
-        const n = dDay(a.dueAt, now);
-        const r = risks[a.id];
-        return (
-          <Link key={a.id} href={`/tasks/${a.id}`} style={{ textDecoration: "none" }}>
-            <div className={`card due-card${n <= 0 ? " today" : ""}`}>
-              <div className="row between">
-                <div>
-                  <b>{a.title}</b>
-                  <div className="muted">
-                    {ASSIGNMENT_TYPE_LABEL[a.type]} · {fmtTime(a.dueAt)} 마감
-                  </div>
-                </div>
-                <div className="row">
-                  <span className={`pill ${n <= 0 ? "hot" : ""}`}>{dDayLabel(n)}</span>
-                  {r && <RiskBadge level={r.level} />}
-                </div>
+      {/* 오늘의 마감 */}
+      <section className="card panel">
+        <h2 className="panel-title">{dueToday.length ? "오늘의 마감" : "다가오는 마감"}</h2>
+        {dueList.length === 0 && <p className="muted" style={{ margin: 0 }}>등록된 과제가 없어요.</p>}
+        {dueList.map((a) => {
+          const n = dDay(a.dueAt, now);
+          const r = risks[a.id];
+          return (
+            <Link key={a.id} href={`/tasks/${a.id}`} className="item" style={{ textDecoration: "none" }}>
+              <span className="item-icon red"><Icon name="alarm" /></span>
+              <div className="item-body">
+                <span className="muted">
+                  {ASSIGNMENT_TYPE_LABEL[a.type]} · {fmtTime(a.dueAt)} 마감
+                </span>
+                <b>{a.title}</b>
               </div>
-            </div>
-          </Link>
-        );
-      })}
+              <div className="row">
+                <span className={`pill ${n <= 0 ? "pink" : ""}`}>{dDayLabel(n)}</span>
+                {r && <RiskBadge level={r.level} />}
+              </div>
+            </Link>
+          );
+        })}
+      </section>
 
       {/* 이번 주 */}
       <div className="row between">
@@ -206,6 +193,13 @@ export default function Home() {
           );
         })}
       </section>
+
+      {/* 오늘의 작업: 완료 체크 / 못 했어요 */}
+      <h2>오늘의 작업</h2>
+      {todaySlots.length === 0 && <p className="muted">오늘 배치된 작업이 없어요.</p>}
+      {todaySlots.map((s) => (
+        <SlotRow key={s.id} slot={s} assignmentTitle={titleOf(s.assignmentId)} onToggle={app.toggleSlot} onMissed={app.markMissed} />
+      ))}
 
       {/* 주간 성장 */}
       <section className="card growth">

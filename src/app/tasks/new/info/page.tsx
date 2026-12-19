@@ -81,6 +81,7 @@ function Step2() {
     const fromQuery: Partial<Form> = {};
     if (params.get("title")) fromQuery.title = params.get("title")!;
     if (params.get("type")) fromQuery.type = params.get("type") as AssignmentType;
+    if (params.get("desc")) fromQuery.request = params.get("desc")!;
     if (!params.get("title") && saved) setForm(saved);
     else setForm({ ...base, ...fromQuery });
   }, [profile, form, params]);

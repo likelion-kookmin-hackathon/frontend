@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { AppProvider } from "@/lib/store";
+import StatusBanner from "@/components/StatusBanner";
 
 export const metadata: Metadata = {
   title: "AI 마감 내비게이션",
@@ -17,7 +18,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
-        <AppProvider>{children}</AppProvider>
+        <AppProvider>
+          <StatusBanner />
+          {children}
+        </AppProvider>
       </body>
     </html>
   );
