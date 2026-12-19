@@ -5,6 +5,7 @@ import type { AppState, Assignment, FeedbackKind, FeedbackResult, FixedEvent, Pr
 import { USE_MOCK, api } from "./api";
 import { makeServer } from "./serverActions";
 import { reportError } from "./backend";
+import { AUTH_ENABLED, hasSession } from "./auth";
 import { getNow, uid } from "./time";
 import { makeSeed } from "./mock/seed";
 import { allFixedEvents, defaultSleepBlock } from "./recurring";
@@ -193,13 +194,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!ready || !server) return;
     setLoadError(null);
-    server
-      .sync()
-      .then(() => setSynced(true))
-      .catch((e) => {
+    (async () => {
+      // 로그인 전(세션 없음)에는 서버를 부르지 않는다. 서버가 토큰 없는 요청을 401로 막는다 (AUTH_REQUIRED)
+      if (AUTH_ENABLED && !(await hasSession())) return setSynced(true);
+      try {
+        await server.sync();
+        setSynced(true);
+      } catch (e) {
         reportError(e);
         setLoadError(e instanceof Error ? e.message : "서버에서 불러오지 못했어요.");
-      });
+      }
+    })();
   }, [ready, server, syncTry]);
   const shownReady = ready && (synced || !!state.profile);
 
