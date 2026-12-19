@@ -25,11 +25,11 @@ export default function BottomTab() {
     <div className="tabs">
       <nav>
         {LEFT.map(item)}
-        <Link href="/tasks" className="fab">
+        <Link href="/tasks/new" className="fab">
           <span className="circle">
             <Icon name="plus" />
           </span>
-          과제
+          과제 추가
         </Link>
         {RIGHT.map(item)}
       </nav>
