@@ -405,8 +405,9 @@ export function makeServer(d: Deps): Partial<Ctx> & { sync(): Promise<AppState> 
       await sync();
     },
     async discardProposal() {
+      const id = d.get().proposal?.serverId; // 상태를 비우기 전에 id 를 먼저 읽는다
       d.set((s) => ({ ...s, proposal: null }));
-      bg(call("POST", "/plan/discard", {}, { quiet: true }));
+      if (id != null && Number.isFinite(id)) bg(call("POST", "/plan/discard", { proposal_id: id }, { quiet: true }));
     },
 
     async submitFeedback(assignmentId: string, kind: FeedbackKind): Promise<FeedbackResult | null> {
