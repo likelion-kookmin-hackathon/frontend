@@ -59,9 +59,7 @@ export default function OnbSurvey() {
   const last = i === QUESTIONS.length - 1;
 
   function pick(idx: number) {
-    const next = { ...answers, [q.key]: idx } as Partial<SurveyAnswers>;
-    setAnswers(next);
-    if (!last) window.setTimeout(() => setI((x) => Math.min(x + 1, QUESTIONS.length - 1)), 220);
+    setAnswers({ ...answers, [q.key]: idx } as Partial<SurveyAnswers>);
   }
 
   async function submit() {
@@ -128,7 +126,6 @@ export default function OnbSurvey() {
         <button className="onb-cta" disabled={cur === undefined || busy} onClick={last ? submit : () => setI(i + 1)}>
           {last ? (busy ? "분석하는 중…" : "결과 보기") : "다음"}
         </button>
-        {!last && <span className="onb-foot">고르면 바로 다음 질문으로 넘어가요</span>}
       </div>
     </main>
   );

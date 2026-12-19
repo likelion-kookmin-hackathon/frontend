@@ -450,3 +450,7 @@ button.plain.accent { color: var(--primary); font-weight: 700; }
 .app.onb { background: #fff; }
 .app.onb .onb-bottom { background: linear-gradient(180deg, rgba(255, 255, 255, 0), #fff 30%); }
 .app.onb .why { background: #f6f7fb; }
+
+.preview-box { margin-top: 36px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.preview-btn { width: 100%; background: #f1efff; color: var(--primary); border: 0; border-radius: 16px; padding: 15px; font-weight: 700; font-size: 15px; box-shadow: none; }
+.preview-box small { color: var(--muted); font-size: 12px; }
