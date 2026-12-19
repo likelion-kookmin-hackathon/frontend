@@ -67,7 +67,7 @@ export default function OnboardingResult() {
       </ul>
       <p className="disc">실제 작업 기록이 쌓이면 유형이 더 정확해지고, 바뀔 수도 있어요.</p>
 
-      <button className="onb-cta" onClick={() => router.push("/home")}>이 방식으로 시작하기</button>
+      <button className="onb-cta" onClick={() => router.push("/onboarding/preparing")}>이 방식으로 시작하기</button>
       <button className="plain center-btn" onClick={() => router.push("/onboarding/survey")}>다시 답하기</button>
     </main>
   );

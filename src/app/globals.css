@@ -463,3 +463,32 @@ button.plain.accent { color: var(--primary); font-weight: 700; }
 .briefing-head { display: block; margin-top: 6px; font-size: 16px; line-height: 1.4; }
 .grade-card .grade-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
 .grade-card .grade-grid > div { display: flex; flex-direction: column; gap: 4px; background: var(--tint); border-radius: 12px; padding: 12px; }
+
+/* 온보딩: 일정 준비 중 · 준비 완료 */
+.center { text-align: center; }
+.prep { padding-top: 56px; }
+.prep-char { display: grid; place-items: center; margin-bottom: 8px; }
+.prep-char .ph-circle { width: 110px; height: 110px; }
+.prep-char .ph-circle.done { border: 0; background: var(--tint); color: var(--primary); }
+.prep-char .ph-circle.done svg { width: 44px; height: 44px; }
+.prep-steps { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.prep-steps li { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px; background: #f5f6fc; color: var(--muted); font-weight: 600; transition: background 0.2s, color 0.2s; }
+.prep-steps li .dot { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #d5d8ee; display: grid; place-items: center; flex: 0 0 auto; }
+.prep-steps li .dot svg { width: 14px; height: 14px; }
+.prep-steps li .t { flex: 1; }
+.prep-steps li .s { font-size: 12px; }
+.prep-steps li.doing { background: var(--tint); color: var(--ink); }
+.prep-steps li.doing .dot { border-color: var(--primary); border-top-color: transparent; animation: spin 0.8s linear infinite; }
+.prep-steps li.doing .s { color: var(--primary); }
+.prep-steps li.done { color: var(--ink); }
+.prep-steps li.done .dot { background: var(--primary); border-color: var(--primary); color: #fff; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.setting-row { display: flex; align-items: center; gap: 12px; }
+.setting-row .si { width: 36px; height: 36px; border-radius: 50%; background: var(--tint); color: var(--primary); display: grid; place-items: center; flex: 0 0 auto; }
+.setting-row .si svg { width: 18px; height: 18px; }
+.setting-row .st { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.setting-row .st small { font-size: 12px; }
+.toggle { width: 46px; height: 28px; border-radius: 999px; background: #d5d8ee; border: 0; padding: 3px; display: flex; flex: 0 0 auto; transition: background 0.2s; }
+.toggle span { width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); transition: transform 0.2s; }
+.toggle.on { background: var(--primary); }
+.toggle.on span { transform: translateX(18px); }
