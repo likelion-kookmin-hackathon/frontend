@@ -1,9 +1,11 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import type { AppState, Assignment, FixedEvent, Slot, UserProfile } from "@/types";
+import type { AppState, Assignment, FixedEvent, Slot, UnavailableBlock, UserProfile } from "@/types";
 import { api } from "./api";
 import { getNow, uid } from "./time";
 import { makeSeed } from "./mock/seed";
+import { allFixedEvents, defaultSleepBlock } from "./recurring";
+import { scaleSubtasks } from "./subtasks";
 
 const KEY = "deadline-nav:state:v1";
 
@@ -12,6 +14,7 @@ const EMPTY: AppState = {
   assignments: [],
   slots: [],
   fixedEvents: [],
+  unavailable: [],
   corrections: {},
   loadFactor: 1,
   draft: null,
@@ -23,7 +26,9 @@ interface Ctx {
   setProfile(p: UserProfile): void;
   updateProfile(patch: Partial<UserProfile>): void;
   /** 과제 등록 1단계: 세분화 + 일정 생성 -> draft (S-04 -> S-05) */
-  createDraft(input: Pick<Assignment, "title" | "description" | "dueAt" | "type" | "persona">): Promise<string>;
+  createDraft(
+    input: Pick<Assignment, "title" | "description" | "dueAt" | "type" | "persona"> & { totalMin?: number },
+  ): Promise<string>;
   /** draft 수정 후 일정 다시 생성 (C-05, B-06) */
   regenerateDraft(a: Assignment): Promise<void>;
   /** draft 과제 값만 바꿈 (일정은 "다시 생성"을 눌러야 갱신) */
@@ -38,6 +43,9 @@ interface Ctx {
   applyEmergency(assignmentId: string): Promise<void>;
   setLoadFactor(f: number): void;
   addFixedEvent(e: Omit<FixedEvent, "id">): void;
+  /** 반복 불가용 시간 (수면, 알바 등) */
+  addUnavailable(b: Omit<UnavailableBlock, "id">): void;
+  removeUnavailable(id: string): void;
   deleteAssignment(id: string): void;
   loadSeed(): void;
   reset(): void;
@@ -84,7 +92,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       profile: base.profile,
       assignments,
       doneSlots: keep,
-      fixedEvents: base.fixedEvents,
+      fixedEvents: allFixedEvents(base, new Date(now.getTime() - 86400000), new Date(now.getTime() + 62 * 86400000)),
       now: now.toISOString(),
       loadFactor: base.loadFactor,
     });
@@ -95,18 +103,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     () => ({
       ready,
       state,
-      setProfile: (p) => setState((s) => ({ ...s, profile: p })),
+      setProfile: (p) =>
+        setState((s) => ({
+          ...s,
+          profile: p,
+          unavailable: s.unavailable.length ? s.unavailable : [defaultSleepBlock(uid("un"))],
+        })),
       updateProfile: (patch) => setState((s) => (s.profile ? { ...s, profile: { ...s.profile, ...patch } } : s)),
 
       async createDraft(input) {
         const cur = ref.current;
-        const { subtasks } = await api.breakdown({
-          title: input.title,
-          description: input.description,
-          dueAt: input.dueAt,
-          type: input.type,
+        const { totalMin, ...rest } = input;
+        const res0 = await api.breakdown({
+          title: rest.title,
+          description: rest.description,
+          dueAt: rest.dueAt,
+          type: rest.type,
         });
-        const assignment: Assignment = { id: uid("as"), ...input, subtasks };
+        const subtasks = totalMin ? scaleSubtasks(res0.subtasks, totalMin) : res0.subtasks;
+        const assignment: Assignment = { id: uid("as"), ...rest, subtasks };
         const { res } = await runSchedule([...cur.assignments, assignment], cur);
         setState((s) => ({ ...s, draft: { assignment, slots: res.slots, stats: res.stats } }));
         return assignment.id;
@@ -176,6 +191,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       },
 
       setLoadFactor: (f) => setState((s) => ({ ...s, loadFactor: Math.min(1.5, Math.max(0.5, f)) })),
+      addUnavailable: (b) =>
+        setState((s) => ({ ...s, unavailable: [...s.unavailable, { ...b, id: uid("un") }] })),
+      removeUnavailable: (id) => setState((s) => ({ ...s, unavailable: s.unavailable.filter((x) => x.id !== id) })),
       addFixedEvent: (e) => setState((s) => ({ ...s, fixedEvents: [...s.fixedEvents, { ...e, id: uid("fx") }] })),
       deleteAssignment: (id) =>
         setState((s) => ({

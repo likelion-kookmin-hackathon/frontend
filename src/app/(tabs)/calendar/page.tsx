@@ -6,6 +6,7 @@ import { useRequireProfile } from "@/components/useRequireProfile";
 import SlotRow from "@/components/SlotRow";
 import { RISK_COLOR } from "@/lib/labels";
 import { calcRisk } from "@/lib/risk";
+import { allFixedEvents } from "@/lib/recurring";
 import { getNow } from "@/lib/time";
 
 // FullCalendar 는 브라우저에서만 렌더 (SSR 오류 방지)
@@ -28,7 +29,7 @@ export default function CalendarPage() {
   );
 
   const events: EventInput[] = useMemo(() => {
-    const fixed: EventInput[] = state.fixedEvents.map((e) => ({
+    const fixed: EventInput[] = allFixedEvents(state, new Date(now.getTime() - 14 * 86400000), new Date(now.getTime() + 60 * 86400000)).map((e) => ({
       id: `fx:${e.id}`,
       title: e.title,
       start: e.start,
@@ -50,7 +51,8 @@ export default function CalendarPage() {
       };
     });
     return [...fixed, ...work];
-  }, [state.fixedEvents, state.slots, risks]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.fixedEvents, state.unavailable, state.slots, risks]);
 
   if (!state.profile) return <main className="app muted">불러오는 중…</main>;
   const slot = selected ? state.slots.find((s) => s.id === selected) : undefined;

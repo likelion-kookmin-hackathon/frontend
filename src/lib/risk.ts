@@ -1,5 +1,6 @@
 import type { AppState, Assignment, AssignmentType, RiskLevel, RiskResult, Slot } from "@/types";
 import { freeCapacityMin } from "./scheduler";
+import { allFixedEvents } from "./recurring";
 import { fmtMin, slotMinutes } from "./time";
 
 // 위험도 기준 (기획안 ④, 조정 가능한 설계값)
@@ -13,7 +14,8 @@ export const CAUTION_RATIO = 1.0;
  */
 export function calcRisk(
   a: Assignment,
-  state: Pick<AppState, "profile" | "slots" | "fixedEvents" | "loadFactor" | "corrections">,
+  state: Pick<AppState, "profile" | "slots" | "fixedEvents" | "loadFactor" | "corrections"> &
+    Partial<Pick<AppState, "unavailable">>,
   now: Date,
 ): RiskResult {
   const mine = state.slots.filter((s) => s.assignmentId === a.id);
@@ -29,8 +31,9 @@ export function calcRisk(
   const placedFuture = undone
     .filter((s) => !s.missed && new Date(s.end).getTime() > nowMs && new Date(s.end).getTime() <= new Date(a.dueAt).getTime())
     .reduce((n, s) => n + slotMinutes(s), 0);
+  const fixed = allFixedEvents(state, new Date(nowMs - 86400000), new Date(a.dueAt));
   const free = state.profile
-    ? freeCapacityMin(state.profile, state.fixedEvents, state.slots, a.dueAt, nowMs, state.loadFactor)
+    ? freeCapacityMin(state.profile, fixed, state.slots, a.dueAt, nowMs, state.loadFactor)
     : 0;
   const availableMin = placedFuture + free;
   const k = state.corrections[a.type as AssignmentType] ?? 1;
