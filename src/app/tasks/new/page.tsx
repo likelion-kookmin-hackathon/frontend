@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useRequireProfile } from "@/components/useRequireProfile";
 import WizardHeader from "@/components/WizardHeader";
 import { fmtDate, getNow } from "@/lib/time";
+import { parseNotice, type ParsedNotice } from "@/lib/parseNotice";
+import { ASSIGNMENT_TYPE_LABEL } from "@/lib/labels";
 import type { AssignmentType } from "@/types";
 
 const WIZARD_KEY = "deadline-nav:wizard";
@@ -22,6 +24,8 @@ export default function NewTaskStep1() {
   const [now, setNow] = useState<Date | null>(null);
   const [selected, setSelected] = useState<number | null>(0);
   const [custom, setCustom] = useState("");
+  const [notice, setNotice] = useState("");
+  const [parsed, setParsed] = useState<ParsedNotice | null>(null);
 
   useEffect(() => setNow(getNow()), []);
   if (!app.state.profile || !now) return <main className="app muted">불러오는 중…</main>;
@@ -32,11 +36,16 @@ export default function NewTaskStep1() {
     d.setHours(23, 59, 0, 0);
     return d;
   };
-  const canNext = custom.trim() !== "" || selected !== null;
+  const canNext = !!parsed || custom.trim() !== "" || selected !== null;
 
   function next() {
     const params = new URLSearchParams();
-    if (custom.trim()) {
+    if (parsed) {
+      params.set("title", parsed.title);
+      params.set("type", parsed.type);
+      if (parsed.due) params.set("due", parsed.due.toISOString());
+      if (parsed.description) params.set("desc", parsed.description);
+    } else if (custom.trim()) {
       params.set("title", custom.trim());
     } else if (selected !== null) {
       const s = SUGGESTIONS[selected];
@@ -58,6 +67,41 @@ export default function NewTaskStep1() {
       <h1>어떤 과제를 추가할까요?</h1>
       <p className="muted">추천 과제에서 고르거나 직접 입력해요.</p>
 
+      <h2>공지 붙여넣기</h2>
+      <textarea
+        value={notice}
+        onChange={(e) => {
+          setNotice(e.target.value);
+          setParsed(null);
+        }}
+        rows={4}
+        placeholder="LMS 과제 공지를 그대로 붙여넣으면 제목, 유형, 마감을 찾아 줄게요"
+        aria-label="공지 붙여넣기"
+      />
+      <button
+        className="secondary"
+        style={{ marginTop: 8 }}
+        disabled={!notice.trim()}
+        onClick={() => {
+          setParsed(parseNotice(notice, getNow()));
+          setSelected(null);
+          setCustom("");
+        }}
+      >
+        공지로 채우기
+      </button>
+      {parsed && (
+        <div className="card" style={{ marginTop: 10 }}>
+          <b>{parsed.title}</b>
+          <div className="muted">
+            {ASSIGNMENT_TYPE_LABEL[parsed.type]} · {parsed.due ? `${fmtDate(parsed.due)} ${String(parsed.due.getHours()).padStart(2, "0")}:${String(parsed.due.getMinutes()).padStart(2, "0")} 마감` : "마감 미확인"}
+          </div>
+          {parsed.warnings.map((w) => (
+            <div key={w} className="note">{w}</div>
+          ))}
+        </div>
+      )}
+
       <h2>추천 과제</h2>
       {SUGGESTIONS.map((s, i) => (
         <button
@@ -66,6 +110,7 @@ export default function NewTaskStep1() {
           onClick={() => {
             setSelected(i);
             setCustom("");
+            setParsed(null);
           }}
           aria-pressed={selected === i && !custom.trim()}
         >
@@ -85,7 +130,10 @@ export default function NewTaskStep1() {
         value={custom}
         onChange={(e) => {
           setCustom(e.target.value);
-          if (e.target.value.trim()) setSelected(null);
+          if (e.target.value.trim()) {
+            setSelected(null);
+            setParsed(null);
+          }
         }}
         placeholder="과제명을 입력해 주세요"
         aria-label="과제명 직접 입력"

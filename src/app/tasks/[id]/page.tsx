@@ -69,9 +69,11 @@ export default function TaskDetail() {
       </div>
 
       <div className="row" style={{ marginBottom: 12 }}>
-        <button className="secondary" disabled={busy} onClick={() => run(app.proposeReschedule)}>
-          AI 일정 재조정
-        </button>
+        {risk.level !== "done" && (
+          <button className="secondary" disabled={busy} onClick={() => run(app.proposeReschedule)}>
+            AI 일정 재조정
+          </button>
+        )}
         {risk.level === "danger" && !a.emergency && (
           <button disabled={busy} onClick={() => run(() => app.proposeEmergency(a.id))}>
             긴급 마감 모드
