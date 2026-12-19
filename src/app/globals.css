@@ -455,3 +455,11 @@ button.plain.accent { color: var(--primary); font-weight: 700; }
 .preview-box { margin-top: 36px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .preview-btn { width: 100%; background: #f1efff; color: var(--primary); border: 0; border-radius: 16px; padding: 15px; font-weight: 700; font-size: 15px; box-shadow: none; }
 .preview-box small { color: var(--muted); font-size: 12px; }
+
+/* 캘린더: AI 일정 브리핑 · 학점 카드 */
+.briefing { border-left: 4px solid #1f9d6b; }
+.briefing.caution { border-left-color: #e0a100; }
+.briefing.danger { border-left-color: #e0433a; }
+.briefing-head { display: block; margin-top: 6px; font-size: 16px; line-height: 1.4; }
+.grade-card .grade-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.grade-card .grade-grid > div { display: flex; flex-direction: column; gap: 4px; background: var(--tint); border-radius: 12px; padding: 12px; }
