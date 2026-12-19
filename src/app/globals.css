@@ -171,3 +171,39 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--primary); outli
 .pri-required { background: var(--tint); color: var(--primary); }
 .pri-reducible { background: #fff3d6; color: #a87400; }
 .pri-optional { background: #eef0f6; color: var(--muted); }
+
+/* 홈 상단 (디자인 반영) */
+.home-top { display: flex; align-items: center; justify-content: space-between; min-height: 40px; margin-bottom: 4px; }
+.logo-slot { width: 96px; height: 28px; }
+.icon-btn { width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); display: grid; place-items: center; box-shadow: none; }
+.icon-btn svg { width: 22px; height: 22px; }
+.greet { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; margin-bottom: 10px; }
+.greet-name { margin: 0 0 8px; font-size: 15px; color: var(--muted); }
+.bubble { display: inline-block; background: #fff; border: 1px solid var(--ink); border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.panel { padding: 18px; }
+.panel-title { margin: 0 0 12px; font-size: 18px; }
+.item { display: flex; align-items: center; gap: 12px; padding: 8px 0; color: inherit; }
+.item-icon { width: 40px; height: 40px; border-radius: 50%; background: var(--tint); color: var(--primary); display: grid; place-items: center; flex: 0 0 auto; }
+.item-icon.red { background: #ffe9ef; color: #d6336c; }
+.item-icon svg { width: 22px; height: 22px; }
+.item-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.item-body b { font-size: 16px; }
+
+/* 캘린더 일정 추가, 범례, 안내 */
+.note { margin-top: 6px; font-size: 12px; color: #a87400; background: #fff7e0; border-radius: 8px; padding: 6px 8px; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--muted); margin: 4px 0 10px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; }
+.sheet-wrap { position: fixed; inset: 0; background: rgba(20, 24, 50, 0.4); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+.sheet { background: #fff; width: 100%; max-width: 480px; border-radius: 20px 20px 0 0; padding: 20px 16px 28px; max-height: 88vh; overflow: auto; }
+.sheet .row > * { flex: 1; }
+
+/* 캘린더 (모바일용으로 작게) */
+.fc { font-size: 12px; }
+.fc .fc-toolbar { gap: 6px; flex-wrap: wrap; }
+.fc .fc-toolbar-title { font-size: 16px; font-weight: 800; }
+.fc .fc-button { padding: 4px 10px; font-size: 12px; border-radius: 8px; }
+.fc .fc-col-header-cell-cushion { padding: 4px 0; font-size: 12px; font-weight: 600; }
+.fc .fc-timegrid-slot-label-cushion { font-size: 11px; }
+.fc .fc-timegrid-slot { height: 2.6em; }
+.fc .fc-event { font-size: 10px; border-radius: 6px; }
+.fc .fc-event-title { font-weight: 600; }
