@@ -5,13 +5,38 @@ import { useRequireProfile } from "@/components/useRequireProfile";
 import WizardHeader from "@/components/WizardHeader";
 import { DAY_LABELS, DAY_ORDER, daysLabel } from "@/lib/recurring";
 import { fmtMin, getNow, dayKey } from "@/lib/time";
+import Icon from "@/components/Icon";
+import { ASSIGNMENT_TYPE_LABEL } from "@/lib/labels";
 import type { AssignmentType } from "@/types";
 
 const WIZARD_KEY = "deadline-nav:wizard";
 
+const PREF_RANGE: Record<string, string> = {
+  morning: "06:00 – 12:00",
+  afternoon: "12:00 – 18:00",
+  night: "18:00 – 24:00",
+  dawn: "00:00 – 06:00",
+};
+
+/** 아이콘 + 값 표시 박스. 실제 입력(date/time)은 투명하게 위에 겹쳐 둔다 */
+function PickBox({ icon, text, type, value, onChange, label }: { icon: "calendar" | "clock"; text: string; type: "date" | "time"; value: string; onChange: (v: string) => void; label: string }) {
+  return (
+    <div className="pick-box">
+      <Icon name={icon} />
+      <span>{text}</span>
+      <input
+        type={type}
+        value={value}
+        aria-label={label}
+        onChange={(e) => onChange(e.target.value)}
+        onClick={(e) => (e.currentTarget as HTMLInputElement & { showPicker?: () => void }).showPicker?.()}
+      />
+    </div>
+  );
+}
+
 const TYPE_CHIPS: { value: AssignmentType; label: string }[] = [
   { value: "report", label: "보고서" },
-  { value: "coding", label: "코딩" }, // 와이어프레임에는 없음 (명세 §7.1 카테고리에 있어서 추가)
   { value: "presentation", label: "발표" },
   { value: "exam", label: "시험" },
   { value: "other", label: "기타" },
@@ -129,22 +154,17 @@ function Step2() {
       <h1>과제 정보를 입력해 주세요</h1>
 
       <div className="field">
-        <label htmlFor="title">과제명</label>
-        <input id="title" value={form.title} onChange={(e) => set("title", e.target.value)} />
-      </div>
-
-      <div className="field">
-        <label htmlFor="date">마감 일시</label>
+        <label>마감 일시</label>
         <div className="row">
-          <input id="date" type="date" value={form.date} onChange={(e) => set("date", e.target.value)} aria-label="마감 날짜" />
-          <input type="time" value={form.time} onChange={(e) => set("time", e.target.value)} aria-label="마감 시간" />
+          <PickBox icon="calendar" type="date" label="마감 날짜" value={form.date} onChange={(v) => v && set("date", v)} text={`${Number(form.date.slice(5, 7))}월 ${Number(form.date.slice(8, 10))}일`} />
+          <PickBox icon="clock" type="time" label="마감 시간" value={form.time} onChange={(v) => v && set("time", v)} text={form.time} />
         </div>
       </div>
 
       <div className="field">
         <label>과제 유형</label>
         <div className="chips">
-          {TYPE_CHIPS.map((c) => (
+          {[...TYPE_CHIPS, ...(TYPE_CHIPS.some((c) => c.value === form.type) ? [] : [{ value: form.type, label: ASSIGNMENT_TYPE_LABEL[form.type] }])].map((c) => (
             <button key={c.value} className={`chip${form.type === c.value ? " on" : ""}`} onClick={() => set("type", c.value)} aria-pressed={form.type === c.value}>
               {c.label}
             </button>
@@ -169,10 +189,10 @@ function Step2() {
         <label>작업 방식</label>
         <div className="mode-cards">
           <button className={`mode-card${form.mode === "daily" ? " on" : ""}`} onClick={() => set("mode", "daily")} aria-pressed={form.mode === "daily"}>
-            매일 조금씩
+            <Icon name="calendar" /> 매일 조금씩
           </button>
           <button className={`mode-card${form.mode === "focus" ? " on" : ""}`} onClick={() => set("mode", "focus")} aria-pressed={form.mode === "focus"}>
-            한 번에 집중
+            <Icon name="clock" /> 한 번에 집중
           </button>
         </div>
       </div>
@@ -180,13 +200,28 @@ function Step2() {
       <div className="field">
         <div className="row between">
           <label>
-            불가용 시간 <span className="muted">· AI가 이 시간은 피해서 계획해요</span>
+            선호 시간대 <span className="muted sub">· AI가 이 시간대에 맞춰 계획해요</span>
+          </label>
+        </div>
+        <div className="card slim">
+          <div className="un-row">
+            <span className="pill cyan">매일</span>
+            <b>{PREF_RANGE[profile.preferredTime]}</b>
+            <span className="muted" style={{ marginLeft: "auto" }}>내 작업 성향</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="field">
+        <div className="row between">
+          <label>
+            바쁜 시간 <span className="muted sub">· AI가 이 시간은 피해서 계획해요</span>
           </label>
           <button className="link-btn" onClick={() => setShowAdd(!showAdd)}>
             + 추가
           </button>
         </div>
-        <div className="card" style={{ marginBottom: 0 }}>
+        <div className="card slim">
           {app.state.unavailable.length === 0 && <p className="muted" style={{ margin: 0 }}>등록된 시간이 없어요.</p>}
           {app.state.unavailable.map((b) => (
             <div key={b.id} className="un-row">
@@ -230,14 +265,14 @@ function Step2() {
 
       <div className="field">
         <label htmlFor="req">추가 요청</label>
-        <textarea id="req" rows={3} value={form.request} onChange={(e) => set("request", e.target.value)} placeholder="마감 하루 전까지 끝내고 싶어요." />
+        <textarea id="req" rows={2} value={form.request} onChange={(e) => set("request", e.target.value)} placeholder="EX) 마감 하루 전까지 끝내고 싶어요." />
       </div>
 
       {error && <p className="error">{error}</p>}
       <div className="cta-bar">
         <div className="inner">
           <button disabled={!form.title.trim() || loading} onClick={submit}>
-            {loading ? "AI가 계획을 짜는 중…" : "✦ AI 계획 만들기"}
+            {loading ? "AI가 계획을 짜는 중…" : "다음"}
           </button>
         </div>
       </div>

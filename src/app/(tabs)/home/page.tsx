@@ -98,7 +98,6 @@ export default function Home() {
 
       <div className="greet">
         <div>
-          <p className="greet-name">반가워요, {profile.nickname}님</p>
           <div className="bubble">오늘 놓친 과제는 없는지 확인해 볼까요?</div>
         </div>
         <div className="char">
