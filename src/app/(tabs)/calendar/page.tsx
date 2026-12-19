@@ -2,14 +2,14 @@
 import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import type { EventInput } from "@fullcalendar/core";
+import Icon from "@/components/Icon";
 import { useRequireProfile } from "@/components/useRequireProfile";
-import SlotRow from "@/components/SlotRow";
 import { RISK_COLOR } from "@/lib/labels";
 import { calcRisk } from "@/lib/risk";
-import { allFixedEvents } from "@/lib/recurring";
-import { dayKey, getNow } from "@/lib/time";
-import { DAY_LABELS, DAY_ORDER, daysLabel } from "@/lib/recurring";
-import type { FixedEventKind } from "@/types";
+import { allFixedEvents, DAY_LABELS, DAY_ORDER } from "@/lib/recurring";
+import { dDay, dDayLabel, dayKey, fmtTime, getNow } from "@/lib/time";
+import { startOfWeek, weekDays } from "@/lib/week";
+import type { FixedEvent, FixedEventKind, Slot } from "@/types";
 
 // FullCalendar 는 브라우저에서만 렌더 (SSR 오류 방지)
 const CalendarView = dynamic(() => import("@/components/CalendarView"), {
@@ -17,10 +17,29 @@ const CalendarView = dynamic(() => import("@/components/CalendarView"), {
   loading: () => <p className="muted">캘린더 불러오는 중…</p>,
 });
 
-/** S-07 캘린더(E-01, E-04): 고정 일정(회색) + 배치된 작업(위험도 색) */
+type Cat = "task" | "class" | "personal" | "due";
+const CAT_LABEL: Record<Cat, string> = { task: "과제", class: "수업", personal: "개인", due: "마감" };
+const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
+const catOfFixed = (k: FixedEventKind): Cat => (k === "class" ? "class" : "personal");
+
+interface Item {
+  key: string;
+  start: string;
+  end: string;
+  title: string;
+  cat: Cat;
+  slot?: Slot;
+  dueIn?: number;
+}
+
+/** 캘린더: 월간(칩 + 날짜별 목록) / 주간(시간표) */
 export default function CalendarPage() {
   const app = useRequireProfile();
   const { state } = app;
+  const now = getNow();
+  const [view, setView] = useState<"month" | "week">("month");
+  const [cursor, setCursor] = useState<Date>(() => getNow());
+  const [day, setDay] = useState<string>(() => dayKey(getNow()));
   const [selected, setSelected] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -33,7 +52,6 @@ export default function CalendarPage() {
     start: "18:00",
     end: "19:00",
   });
-  const now = getNow();
 
   const risks = useMemo(
     () => Object.fromEntries(state.assignments.map((a) => [a.id, calcRisk(a, state, getNow())])),
@@ -41,35 +59,101 @@ export default function CalendarPage() {
     [state],
   );
 
+  const fixed: FixedEvent[] = useMemo(
+    () =>
+      allFixedEvents(state, new Date(now.getTime() - 60 * 86400000), new Date(now.getTime() + 120 * 86400000)).filter(
+        (e) => e.title !== "수면",
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [state.fixedEvents, state.unavailable],
+  );
+  const realSlots = state.slots.filter((s) => s.assignmentId !== "history");
+
   const events: EventInput[] = useMemo(() => {
-    const fixed: EventInput[] = allFixedEvents(state, new Date(now.getTime() - 14 * 86400000), new Date(now.getTime() + 60 * 86400000)).map((e) => ({
+    if (view === "month") {
+      const out: EventInput[] = fixed.map((e) => ({
+        id: `fx:${e.id}`,
+        title: e.title,
+        start: e.start,
+        end: e.end,
+        display: "block",
+        classNames: [`ev-${catOfFixed(e.kind)}`],
+      }));
+      const seen = new Set<string>();
+      for (const s of realSlots) {
+        const k = `${s.assignmentId}|${dayKey(new Date(s.start))}`;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        out.push({
+          id: s.id,
+          title: s.title,
+          start: s.start,
+          end: s.end,
+          display: "block",
+          classNames: [s.done ? "ev-done" : "ev-task"],
+        });
+      }
+      for (const a of state.assignments) {
+        out.push({ id: `due:${a.id}`, title: a.title, start: dayKey(new Date(a.dueAt)), allDay: true, display: "block", classNames: ["ev-due"] });
+      }
+      return out;
+    }
+    const wk: EventInput[] = fixed.map((e) => ({
       id: `fx:${e.id}`,
       title: e.title,
       start: e.start,
       end: e.end,
-      backgroundColor: "#cfd3da",
-      borderColor: "#cfd3da",
-      textColor: "#3b4252",
+      display: "block",
+      classNames: [`ev-${catOfFixed(e.kind)}`],
     }));
-    const work: EventInput[] = state.slots.map((s) => {
-      const color = s.done ? "#8a8f98" : RISK_COLOR[risks[s.assignmentId]?.level ?? "safe"];
-      return {
+    for (const s of realSlots) {
+      wk.push({
         id: s.id,
-        title: `${s.done ? "✓ " : s.missed ? "✕ " : ""}${s.title}`,
+        title: s.title,
         start: s.start,
         end: s.end,
-        backgroundColor: color,
-        borderColor: color,
-        classNames: s.missed ? ["fc-missed"] : [],
-      };
-    });
-    return [...fixed, ...work];
+        display: "block",
+        classNames: [s.done ? "ev-done" : "ev-task", ...(s.missed ? ["fc-missed"] : [])],
+      });
+    }
+    return wk;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.fixedEvents, state.unavailable, state.slots, risks]);
+  }, [view, fixed, state.slots, state.assignments, risks]);
+
+  // 선택한 날의 목록
+  const items: Item[] = useMemo(() => {
+    const list: Item[] = [];
+    for (const e of fixed) if (dayKey(new Date(e.start)) === day) list.push({ key: `fx${e.id}`, start: e.start, end: e.end, title: e.title, cat: catOfFixed(e.kind) });
+    for (const s of realSlots)
+      if (dayKey(new Date(s.start)) === day) {
+        const a = state.assignments.find((x) => x.id === s.assignmentId);
+        list.push({ key: s.id, start: s.start, end: s.end, title: s.title, cat: "task", slot: s, dueIn: a ? dDay(a.dueAt, now) : undefined });
+      }
+    for (const a of state.assignments)
+      if (dayKey(new Date(a.dueAt)) === day) list.push({ key: `due${a.id}`, start: a.dueAt, end: a.dueAt, title: `${a.title} 마감`, cat: "due" });
+    return list.sort((x, y) => new Date(x.start).getTime() - new Date(y.start).getTime());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fixed, state.slots, state.assignments, day]);
 
   if (!state.profile) return <main className="app muted">불러오는 중…</main>;
-  const valid =
-    f.title.trim() !== "" && f.end > f.start && (f.repeat === "weekly" ? f.days.length > 0 : f.date !== "");
+
+  const dayDate = new Date(`${day}T00:00:00`);
+  const title =
+    view === "month"
+      ? `${cursor.getFullYear()}년 ${cursor.getMonth() + 1}월`
+      : (() => {
+          const w = weekDays(cursor);
+          return `${w[0].getMonth() + 1}월 ${w[0].getDate()}일 – ${w[4].getMonth() === w[0].getMonth() ? "" : `${w[4].getMonth() + 1}월 `}${w[4].getDate()}일`;
+        })();
+
+  function move(dir: -1 | 1) {
+    const d = new Date(cursor);
+    if (view === "month") d.setMonth(d.getMonth() + dir, 1);
+    else d.setDate(d.getDate() + dir * 7);
+    setCursor(d);
+  }
+
+  const valid = f.title.trim() !== "" && f.end > f.start && (f.repeat === "weekly" ? f.days.length > 0 : f.date !== "");
 
   async function addEvent() {
     if (!valid) return;
@@ -97,22 +181,120 @@ export default function CalendarPage() {
     }
   }
 
-  const slot = selected ? state.slots.find((s) => s.id === selected) : undefined;
-  const title = slot ? state.assignments.find((a) => a.id === slot.assignmentId)?.title : undefined;
-
   return (
-    <main className="app wide">
+    <main className="app">
       <div className="row between">
-        <h1>캘린더</h1>
-        <button className="small" onClick={() => setAdding(true)}>+ 일정 추가</button>
+        <h1 style={{ fontSize: 22 }}>캘린더</h1>
+        <button className="icon-btn" aria-label="알림" disabled>
+          <Icon name="bell" />
+        </button>
       </div>
-      <div className="legend">
-        <span><i style={{ background: RISK_COLOR.safe }} />안전</span>
-        <span><i style={{ background: RISK_COLOR.caution }} />주의</span>
-        <span><i style={{ background: RISK_COLOR.danger }} />위험</span>
-        <span><i style={{ background: "#8a8f98" }} />완료</span>
-        <span><i style={{ background: "#cfd3da" }} />고정 일정</span>
+
+      <div className="row between" style={{ margin: "2px 2px 12px" }}>
+        <div className="row">
+          <button className="icon-btn" aria-label="이전" onClick={() => move(-1)}>‹</button>
+          <b style={{ fontSize: 18 }}>{title}</b>
+          <button className="icon-btn" aria-label="다음" onClick={() => move(1)}>›</button>
+        </div>
+        <div className="seg2" role="tablist">
+          <button role="tab" aria-selected={view === "month"} className={view === "month" ? "on" : ""} onClick={() => setView("month")}>월간</button>
+          <button role="tab" aria-selected={view === "week"} className={view === "week" ? "on" : ""} onClick={() => setView("week")}>주간</button>
+        </div>
       </div>
+      <section className="card cal-card">
+        {view === "week" && (
+          <div className="row between" style={{ margin: "10px 6px 6px" }}>
+            <b style={{ fontSize: 18 }}>{startOfWeek(cursor).getTime() === startOfWeek(now).getTime() ? "이번 주" : `${startOfWeek(cursor).getMonth() + 1}월 ${startOfWeek(cursor).getDate()}일 주`} 시간표</b>
+            <span className="muted">9시 – 22시</span>
+          </div>
+        )}
+        <CalendarView
+          events={events}
+          now={now}
+          mode={view}
+          date={cursor}
+          selectedDay={day}
+          onSelect={(id) => {
+            if (id.startsWith("fx:") || id.startsWith("due:")) return setSelected(null);
+            setSelected(id);
+            const s = state.slots.find((x) => x.id === id);
+            if (s) setDay(dayKey(new Date(s.start)));
+          }}
+          onDateClick={(d) => {
+            setDay(dayKey(d));
+            setSelected(null);
+          }}
+        />
+        <div className="legend">
+          <span><i style={{ background: "#3b82f6" }} />과제</span>
+          <span><i style={{ background: "#6c5ce7" }} />수업</span>
+          <span><i style={{ background: "#1f9d6b" }} />개인</span>
+          <span><i style={{ background: "#e0433a" }} />마감</span>
+        </div>
+      </section>
+
+      <section className="card day-card">
+        <div className="row between">
+          <b style={{ fontSize: 18 }}>
+            {dayDate.getMonth() + 1}월 {dayDate.getDate()}일 {WEEK[dayDate.getDay()]}요일
+          </b>
+          <button
+            className="link-btn"
+            onClick={() => {
+              setF({ ...f, repeat: "once", date: day });
+              setAdding(true);
+            }}
+          >
+            + 일정 추가
+          </button>
+        </div>
+        {items.length === 0 && <p className="muted" style={{ margin: "12px 0 0" }}>이 날은 일정이 없어요.</p>}
+        {items.map((it) => (
+          <div key={it.key} className={`day-item cat-${it.cat}${it.slot?.id === selected ? " picked" : ""}`}>
+            <div className="di-time">
+              <span>{fmtTime(it.start)}</span>
+              {it.cat !== "due" && <span className="muted">{fmtTime(it.end)}</span>}
+            </div>
+            <span className="di-bar" />
+            <div className="di-body">
+              <b className={it.slot?.done ? "strike" : ""}>{it.title}</b>
+              <div className="di-sub">
+                <span className="muted">{CAT_LABEL[it.cat]}</span>
+                {it.dueIn !== undefined && it.dueIn <= 3 && <span className="pill hot-soft">{dDayLabel(it.dueIn)}</span>}
+                {it.slot?.missed && <span className="muted">못 함</span>}
+              </div>
+              {it.slot && !it.slot.done && !it.slot.missed && (
+                <div className="di-actions">
+                  <button className="link-btn" onClick={() => app.toggleSlot(it.slot!.id)}>완료</button>
+                  <button className="link-btn gray" onClick={() => app.markMissed(it.slot!.id)}>못 했어요</button>
+                </div>
+              )}
+              {it.slot?.done && (
+                <div className="di-actions">
+                  <button className="link-btn gray" onClick={() => app.toggleSlot(it.slot!.id)}>완료 취소</button>
+                </div>
+              )}
+            </div>
+            {it.slot && !it.slot.done && (
+              <button className="focus-btn" disabled aria-label="같이 집중 (준비 중)">
+                <Icon name="users" /> 같이 집중
+              </button>
+            )}
+          </div>
+        ))}
+      </section>
+
+      <h2>내 시간표</h2>
+      {state.unavailable.map((u) => (
+        <div key={u.id} className="card row between">
+          <span>
+            <b>{u.label}</b>
+            <span className="muted"> · {u.days.length === 7 ? "매일" : DAY_ORDER.filter((d) => u.days.includes(d)).map((d) => DAY_LABELS[d]).join("·")} {u.start}~{u.end}</span>
+          </span>
+          <button className="link-danger" onClick={() => app.removeUnavailable(u.id)}>삭제</button>
+        </div>
+      ))}
+
       {adding && (
         <div className="sheet-wrap" onClick={() => setAdding(false)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="일정 추가">
@@ -159,23 +341,6 @@ export default function CalendarPage() {
           </div>
         </div>
       )}
-      {slot && (
-        <div style={{ position: "sticky", top: 0, zIndex: 5, background: "#fff" }}>
-          <SlotRow slot={slot} assignmentTitle={title} showDate onToggle={app.toggleSlot} onMissed={app.markMissed} />
-        </div>
-      )}
-      <CalendarView events={events} now={now} onSelect={(id) => setSelected(id.startsWith("fx:") ? null : id)} />
-
-      <h2>내 시간표</h2>
-      {state.unavailable.map((u) => (
-        <div key={u.id} className="card row between">
-          <span>
-            <b>{u.label}</b>
-            <span className="muted"> · {daysLabel(u.days)} {u.start}~{u.end}</span>
-          </span>
-          <button className="link-danger" onClick={() => app.removeUnavailable(u.id)}>삭제</button>
-        </div>
-      ))}
     </main>
   );
 }
