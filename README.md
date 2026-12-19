@@ -1,26 +1,41 @@
-# AI 마감 내비게이션 (프론트엔드)
+# Re:mind (Frontend)
 
-계획이 틀어져도 마감은 지켜주는 대학생 과제 전용 AI 마감 내비게이션. Next.js + TypeScript + FullCalendar.
-디자인 없이 만든 **기초 세팅**이라 화면은 임시 스타일이에요. 로직·구조·화면 골격은 완성돼 있고, 디자인이 나오면 화면만 덮어쓰면 됩니다.
+계획이 틀어져도 마감은 지켜주는, 대학생 과제 전용 AI 마감 내비게이션 **Re:mind**.
+과제를 작업 단위로 나누고, 마감일에서 거꾸로 일정을 배치하고, 마감 위험도를 보여주고, 계획이 틀어지면 남은 일정을 다시 짜 줍니다.
+
+> 1박2일 해커톤 프로젝트 · 프론트엔드 레포 · 기획·API 문서는 Notion에서 공유
+
+## 기술 스택
+
+| 영역 | 사용 |
+| --- | --- |
+| 프레임워크 | Next.js 15 (App Router) + React 19 + TypeScript |
+| 캘린더 | FullCalendar 6 |
+| 상태 저장 | React Context + localStorage |
+| 백엔드 | FastAPI (별도 레포). 연결 전에는 목 모드로 동작 |
 
 ## 실행 방법
 
 ```bash
 npm install
-cp .env.example .env.local   # 이미 있으면 생략
-npm run dev                  # http://localhost:3000
+cp .env.example .env.local
+npm run dev        # http://localhost:3000
 ```
 
-- Node.js 20 이상 필요
-- `.env.local` 의 `NEXT_PUBLIC_USE_MOCK=true` 면 백엔드 없이 목데이터로 전부 동작해요
-- 백엔드가 준비되면 `NEXT_PUBLIC_USE_MOCK=false` 와 `NEXT_PUBLIC_API_BASE_URL` 만 바꾸면 됩니다 (명세: `docs/API_SPEC.md`)
+- Node.js 20 이상
+- `.env.local`
 
-## 빠르게 데모 보는 법
+| 변수 | 설명 |
+| --- | --- |
+| `NEXT_PUBLIC_USE_MOCK` | `true` 면 백엔드 없이 목데이터로 동작, `false` 면 실제 백엔드 호출 |
+| `NEXT_PUBLIC_API_BASE_URL` | 백엔드 주소 (끝에 `/` 없이) |
 
-1. 앱 실행 → 온보딩 설문 → 결과 화면 → 홈
-2. 홈 아래 탭 **마이** → "샘플 데이터 불러오기" (3개 과제와 수업·알바 일정이 채워져요)
-3. 홈에서 "못 했어요" 누르기 → 위험도 변화 확인 → "AI 일정 재조정" / "긴급 마감 모드"
-4. 마이 → "데모용 현재 시각 고정"으로 시연 시각을 고정할 수 있어요
+## 데모 보는 법
+
+1. 온보딩 설문 → 유형 결과 → 홈
+2. 하단 탭 **마이** → "샘플 데이터 불러오기"
+3. 홈에서 "못 했어요" → 위험도 변화 확인 → "AI 일정 재조정" / "긴급 마감 모드"
+4. 마이 → "데모용 현재 시각 고정"으로 시연 시각 고정
 
 ## 폴더 구조
 
@@ -31,39 +46,79 @@ src/
     (tabs)/home            S-03 홈 대시보드
     (tabs)/calendar        S-07 캘린더 (FullCalendar)
     (tabs)/mypage          S-07 마이페이지 (+ 개발자 도구)
-    tasks/new              S-04 과제 등록 / plan: S-05 일정 결과
+    (tabs)/tasks           과제 관리 (진행중 / 완료)
+    (tabs)/study           스터디룸 (준비 중)
+    tasks/new              과제 등록 1단계 / info: 2단계 / plan: 3단계 일정 확인
     tasks/[id]             S-06 과제 상세 체크리스트
-  components/              공용 컴포넌트 (SlotRow, RiskBadge, CalendarView …)
+  components/              공용 컴포넌트
   lib/
-    api.ts                 ★ 백엔드 호출 전부 여기. 목/실제 전환 스위치
-    store.tsx              앱 상태 + localStorage 저장, 일정 생성/재조정 액션
+    api.ts                 백엔드 호출 전부 여기. 목/실제 전환 스위치
+    store.tsx              앱 상태 + localStorage 저장, 일정 생성·재조정 액션
     scheduler.ts           역산 배치(EDF), 남은 여유 시간 계산
+    recurring.ts           반복 불가용 시간(수면·알바)을 일정으로 펼침
+    subtasks.ts            세부 작업 시간을 총 시간에 맞게 조정
+    week.ts                주간 날짜·집계 도우미 (홈 화면)
     risk.ts                마감 위험도, 진행률, 보정 계수
     persona.ts             설문 → 유형 분류
     labels.ts              문구·설문 문항·색상
     mock/                  목 세분화 템플릿, 샘플 데이터
-  types/index.ts           모든 타입 (백엔드와 주고받는 JSON 형태)
-docs/
-  ISSUES.md                태스크 분류 (GitHub 이슈로 옮길 목록)
-  API_SPEC.md              프론트가 필요로 하는 백엔드 API
+  types/index.ts           모든 타입
 ```
 
-## 디자인이 나오면 어디를 고치나요
+## 협업 규칙
 
-- 색·폰트·간격: `src/app/globals.css` 와 각 화면의 `className`
-- 화면 구조: `src/app/**/page.tsx` 의 JSX 부분만 바꾸세요. **함수/상태 로직(위쪽 코드)은 건드리지 않아도 돼요**
-- 캘린더 색: `src/app/(tabs)/calendar/page.tsx` 의 `events`, 위험도 색은 `src/lib/labels.ts` 의 `RISK_COLOR`
+### 브랜치
 
-## 혼자 작업할 때 git 흐름 (이슈 → 브랜치 → PR → 머지)
+| 브랜치 | 용도 |
+| --- | --- |
+| `main` | 제출·배포용. 마지막에 `develop` 을 한 번에 머지 |
+| `develop` | 작업 기준 브랜치. 모든 PR 의 대상 |
+| `feat/이슈번호-이름` | 작업 브랜치. `develop` 에서 만든다 (예: `feat/3-fix-buffer`) |
 
-1. 이슈 만들기 (`docs/ISSUES.md` 제목 그대로 복사)
-2. `git checkout -b feat/이슈번호-짧은이름`
-3. 작업 후 `git add . && git commit -m "feat: 설명 (#이슈번호)"` → `git push -u origin 브랜치명`
-4. GitHub에서 PR 만들기 (본문에 `Closes #이슈번호`) → **Merge** 누르면 이슈가 자동으로 닫혀요
-5. `git checkout main && git pull`
+### 작업 순서
 
-## 알려진 한계 (MVP)
+1. 이슈를 만든다 (템플릿 사용)
+2. `develop` 최신화 후 브랜치를 만든다
+   ```bash
+   git checkout develop
+   git pull
+   git checkout -b feat/이슈번호-이름
+   ```
+3. 작업 → 커밋 → 푸시
+4. `develop` 으로 PR 을 만들고 본문에 `Closes #이슈번호` 를 쓴다
+5. 확인 후 머지 (머지하면 이슈가 자동으로 닫힌다)
 
-- 일정 배치는 15분 단위 그리디 방식이라 최적해는 아니에요
-- 완벽주의형의 "수정·점검" 블록은 재조정할 때마다 남은 작업의 20%로 다시 잡혀요
-- 데이터는 브라우저 localStorage 에만 저장돼요 (백엔드 DB 연동 시 `lib/store.tsx` 교체)
+### 이슈
+
+- 제목: `타입: 한 줄 설명` (예: `fix: 유형별 버퍼를 명세 값으로 맞추기`)
+- 라벨: 우선순위 1개(`P0` 필수 / `P1` 시간 여유 시 / `P2` 추후) + 종류 1개(타입과 같은 이름)
+- 본문: 내용 / 할 일 체크리스트 / 참고 파일
+
+### 커밋 메시지
+
+```
+타입: 한 줄 설명 (#이슈번호)
+```
+
+| 타입 | 쓰는 때 |
+| --- | --- |
+| `feat` | 새 기능, 화면 추가 |
+| `fix` | 버그·값 수정 |
+| `refactor` | 동작은 같고 구조만 정리 |
+| `style` | 디자인·CSS 적용 |
+| `docs` | 문서 (README, 명세 등) |
+| `chore` | 설정, 의존성, 세팅 |
+
+- 설명은 한글로, 마침표 없이, 무엇을 했는지 한 줄로
+- 예: `feat: 과제 등록 화면 추가 (#4)`, `fix: 마감 위험도 계산 오류 수정 (#7)`
+
+### PR
+
+- 제목은 커밋과 같은 형식 (`타입: 설명`)
+- 본문은 템플릿(`.github/PULL_REQUEST_TEMPLATE.md`)을 채운다
+- 머지 전 `npm run build` 가 통과하는지 확인한다
+
+## 참고 문서
+
+- 서비스 기획, 기능 명세, 백엔드 API 문서는 GitHub에 올리지 않고 Notion에서 백엔드와 공유한다.
+- 백엔드 연동은 `src/lib/api.ts` 한 곳에서만 한다.
