@@ -139,13 +139,35 @@ export default function CalendarPage() {
 
   if (!state.profile) return <main className="app muted">불러오는 중…</main>;
 
+  // 주간: 보고 있는 주의 일정에 맞춰 주말 칸·시간 범위를 정한다 (기본 월~금 9~22시)
+  const weekRange = (() => {
+    const ws = startOfWeek(cursor);
+    const we = new Date(ws.getTime() + 7 * 86400000);
+    let lo = 9, hi = 22, weekend = false, count = 0;
+    for (const e of events) {
+      if (!e.start || !e.end || e.allDay) continue;
+      const st = new Date(e.start as string), en = new Date(e.end as string);
+      if (en <= ws || st >= we) continue;
+      count++;
+      const d = st.getDay();
+      if (d === 0 || d === 6) weekend = true;
+      lo = Math.min(lo, st.getHours());
+      const endH = en.getDate() !== st.getDate() ? 24 : en.getHours() + (en.getMinutes() > 0 ? 1 : 0);
+      hi = Math.max(hi, endH);
+    }
+    const today = now.getDay();
+    if (now >= ws && now < we && (today === 0 || today === 6)) weekend = true;
+    return { lo, hi: Math.min(24, hi), weekend, count };
+  })();
+
   const dayDate = new Date(`${day}T00:00:00`);
   const title =
     view === "month"
       ? `${cursor.getFullYear()}년 ${cursor.getMonth() + 1}월`
       : (() => {
           const w = weekDays(cursor);
-          return `${w[0].getMonth() + 1}월 ${w[0].getDate()}일 – ${w[4].getMonth() === w[0].getMonth() ? "" : `${w[4].getMonth() + 1}월 `}${w[4].getDate()}일`;
+          const last = w[weekRange.weekend ? 6 : 4];
+          return `${w[0].getMonth() + 1}월 ${w[0].getDate()}일 – ${last.getMonth() === w[0].getMonth() ? "" : `${last.getMonth() + 1}월 `}${last.getDate()}일`;
         })();
 
   function move(dir: -1 | 1) {
@@ -239,7 +261,7 @@ export default function CalendarPage() {
         {view === "week" && (
           <div className="row between" style={{ margin: "10px 6px 6px" }}>
             <b style={{ fontSize: 18 }}>{startOfWeek(cursor).getTime() === startOfWeek(now).getTime() ? "이번 주" : `${startOfWeek(cursor).getMonth() + 1}월 ${startOfWeek(cursor).getDate()}일 주`} 시간표</b>
-            <span className="muted">9시 – 22시</span>
+            <span className="muted">{weekRange.lo}시 – {weekRange.hi}시</span>
           </div>
         )}
         <CalendarView
@@ -248,6 +270,9 @@ export default function CalendarPage() {
           mode={view}
           date={cursor}
           selectedDay={day}
+          weekends={weekRange.weekend}
+          minHour={weekRange.lo}
+          maxHour={weekRange.hi}
           onSelect={(id) => {
             if (id.startsWith("fx:") || id.startsWith("due:")) return setSelected(null);
             setSelected(id);
@@ -259,6 +284,9 @@ export default function CalendarPage() {
             setSelected(null);
           }}
         />
+        {view === "week" && weekRange.count === 0 && (
+          <p className="muted center" style={{ margin: "8px 0 0", fontSize: 13 }}>이번 주에는 일정이 없어요. 과제를 추가하거나 마이페이지에서 수업을 등록해 보세요.</p>
+        )}
         <div className="legend">
           <span><i style={{ background: "#3b82f6" }} />과제</span>
           <span><i style={{ background: "#6c5ce7" }} />수업</span>
