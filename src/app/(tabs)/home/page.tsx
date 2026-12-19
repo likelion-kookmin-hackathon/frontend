@@ -73,7 +73,7 @@ export default function Home() {
   async function reschedule() {
     setBusy(true);
     try {
-      await app.reschedule();
+      await app.proposeReschedule();
     } finally {
       setBusy(false);
     }

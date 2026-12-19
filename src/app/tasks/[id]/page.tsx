@@ -19,6 +19,7 @@ export default function TaskDetail() {
   const [busy, setBusy] = useState(false);
   const now = getNow();
   const a = state.assignments.find((x) => x.id === id);
+  const fb = state.feedback[id];
 
   const risk = useMemo(() => (a ? calcRisk(a, state, getNow()) : null), [a, state]);
   const grouped = useMemo(() => {
@@ -68,16 +69,38 @@ export default function TaskDetail() {
       </div>
 
       <div className="row" style={{ marginBottom: 12 }}>
-        <button className="secondary" disabled={busy} onClick={() => run(app.reschedule)}>
+        <button className="secondary" disabled={busy} onClick={() => run(app.proposeReschedule)}>
           AI 일정 재조정
         </button>
         {risk.level === "danger" && !a.emergency && (
-          <button disabled={busy} onClick={() => run(() => app.applyEmergency(a.id))}>
+          <button disabled={busy} onClick={() => run(() => app.proposeEmergency(a.id))}>
             긴급 마감 모드
           </button>
         )}
       </div>
       {a.emergency && <p className="muted">필수 작업 위주로 다시 짠 최소 제출 계획이에요.</p>}
+
+      {risk.level === "done" && (
+        <div className="card" style={{ marginBottom: 12 }}>
+          {fb ? (
+            <>
+              <b>{fb.message}</b>
+              <p className="muted" style={{ margin: "6px 0 0" }}>
+                하루 최대 작업량 {fmtMin(fb.beforeMin)} → {fmtMin(fb.afterMin)}
+              </p>
+            </>
+          ) : (
+            <>
+              <b>과제를 끝냈어요! 계획은 어땠나요?</b>
+              <div className="row" style={{ marginTop: 10 }}>
+                <button className="secondary" onClick={() => app.submitFeedback(a.id, "tight")}>빡빡했어요</button>
+                <button className="secondary" onClick={() => app.submitFeedback(a.id, "ok")}>적당했어요</button>
+                <button className="secondary" onClick={() => app.submitFeedback(a.id, "loose")}>여유로웠어요</button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
 
       <h2>작업 체크리스트</h2>
       {grouped.map(([date, slots]) => (
