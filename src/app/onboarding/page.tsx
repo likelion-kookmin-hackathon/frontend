@@ -8,8 +8,8 @@ import { getNow } from "@/lib/time";
 const MOCK_STATE_KEY = "deadline-nav:state:v1";
 
 // 시연용 데모 계정. 이 이메일/비밀번호로 로그인하면 API 없이 샘플 데이터로 들어가요. 바꾸려면 여기만 수정하세요.
-const DEMO_EMAIL = "demo@remind.app";
-const DEMO_PASSWORD = "remind1234";
+const DEMO_EMAIL = "test@email.com";
+const DEMO_PASSWORD = "test1234";
 
 /**
  * 로그인 화면.
