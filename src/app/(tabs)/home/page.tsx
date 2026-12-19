@@ -5,6 +5,7 @@ import { useRequireProfile } from "@/components/useRequireProfile";
 import RiskBadge from "@/components/RiskBadge";
 import SlotRow from "@/components/SlotRow";
 import Sparkline from "@/components/Sparkline";
+import Character from "@/components/Character";
 import Icon from "@/components/Icon";
 import { APP_NAME, ASSIGNMENT_TYPE_LABEL, PERSONA_INFO } from "@/lib/labels";
 import { riskOf } from "@/lib/riskOf";
@@ -129,7 +130,7 @@ export default function Home() {
           )}
         </div>
         <div className="char">
-          <div className="ph-circle">캐릭터</div>
+          <Character gender={profile.gender} size={92} />
         </div>
       </div>
 

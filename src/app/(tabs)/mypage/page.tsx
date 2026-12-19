@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRequireProfile } from "@/components/useRequireProfile";
+import Character from "@/components/Character";
 import Icon from "@/components/Icon";
 import Toggle from "@/components/Toggle";
 import DevTools from "@/components/DevTools";
@@ -78,7 +79,7 @@ export default function MyPage() {
 
       {/* 프로필 */}
       <section className="card my-profile">
-        <div className="avatar">{p.gender === "male" ? "남" : p.gender === "female" ? "여" : "나"}</div>
+        <div className="avatar"><Character gender={p.gender} size={56} /></div>
         <div className="who">
           <b>{p.nickname}</b>
           <small className="muted">{[p.school, p.major].filter(Boolean).join(" · ") || "학교 정보 없음"}</small>
