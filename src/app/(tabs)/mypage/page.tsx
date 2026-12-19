@@ -1,0 +1,67 @@
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useRequireProfile } from "@/components/useRequireProfile";
+import { PERSONA_INFO, PREFERRED_TIME_LABEL } from "@/lib/labels";
+import { USE_MOCK } from "@/lib/api";
+import { getDemoNow, setDemoNow, toLocalInput, getNow } from "@/lib/time";
+
+/** S-07 마이페이지: 유형 다시 보기(E-02), 정보 수정(E-03), 완료 피드백(분배 조정), 개발자 도구(데모용) */
+export default function MyPage() {
+  const app = useRequireProfile();
+  const router = useRouter();
+  const { state } = app;
+  const [demo, setDemo] = useState(() => (getDemoNow() ? toLocalInput(new Date(getDemoNow()!)) : ""));
+  if (!state.profile) return <main className="app muted">불러오는 중…</main>;
+  const p = state.profile;
+  const main = PERSONA_INFO[p.primaryType];
+
+  return (
+    <main className="app">
+      <h1>마이페이지</h1>
+
+      <h2>내 작업 유형</h2>
+      <div className="card">
+        <b>{main.emoji} {main.name}</b>
+        <p className="muted">{main.trait}</p>
+        <p>{p.typeSummary}</p>
+        <p className="muted">선호 시간대 {PREFERRED_TIME_LABEL[p.preferredTime]} · 집중 {p.focusMinutes}분</p>
+      </div>
+
+      <h2>정보 수정</h2>
+      <div className="field">
+        <label htmlFor="nick">닉네임</label>
+        <input id="nick" value={p.nickname} onChange={(e) => app.updateProfile({ nickname: e.target.value })} />
+      </div>
+      <div className="field">
+        <label htmlFor="hours">하루 작업 가능 시간: {p.dailyHours}시간</label>
+        <input id="hours" type="range" min={1} max={8} step={0.5} value={p.dailyHours} onChange={(e) => app.updateProfile({ dailyHours: Number(e.target.value) })} />
+        <span className="muted">바꾼 뒤 홈에서 "AI 일정 재조정"을 누르면 반영돼요.</span>
+      </div>
+
+      <h2>최근 계획은 어땠나요?</h2>
+      <div className="row">
+        <button className="secondary" onClick={() => app.setLoadFactor(state.loadFactor * 0.85)}>빡빡했어요</button>
+        <button className="secondary" onClick={() => app.setLoadFactor(1)}>적당했어요</button>
+        <button className="secondary" onClick={() => app.setLoadFactor(state.loadFactor * 1.15)}>여유로웠어요</button>
+      </div>
+      <p className="muted">하루 최대 작업량 배율: {state.loadFactor.toFixed(2)}배</p>
+
+      <h2>개발자 도구</h2>
+      <p className="muted">모드: {USE_MOCK ? "목데이터 (백엔드 없음)" : "실제 백엔드"}</p>
+      <div className="field">
+        <label htmlFor="demo">데모용 현재 시각 고정</label>
+        <div className="row">
+          <input id="demo" type="datetime-local" value={demo} onChange={(e) => setDemo(e.target.value)} />
+          <button className="secondary" onClick={() => { setDemoNow(demo ? new Date(demo).toISOString() : null); router.refresh(); window.location.reload(); }}>적용</button>
+          <button className="secondary" onClick={() => { setDemoNow(null); window.location.reload(); }}>해제</button>
+        </div>
+        <span className="muted">지금: {toLocalInput(getNow())}</span>
+      </div>
+      <div className="row">
+        <button className="secondary" onClick={() => { app.loadSeed(); }}>샘플 데이터 불러오기</button>
+        <button className="secondary" onClick={() => { if (window.confirm("모든 데이터를 지울까요?")) { app.reset(); router.push("/onboarding"); } }}>데이터 초기화</button>
+      </div>
+    </main>
+  );
+}
