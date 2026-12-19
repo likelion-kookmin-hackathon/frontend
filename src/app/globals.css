@@ -652,3 +652,11 @@ button.plain.accent { color: var(--primary); font-weight: 700; }
 .greet + .hero-card { padding-top: 30px; }
 .type-circle { overflow: hidden; }
 .type-circle .char-img { transform: translateY(6%); }
+
+/* 브랜드 이미지 (피그마 최종) */
+.splash { min-height: 100dvh; display: grid; place-items: center; background: #fff; }
+.splash img { width: 120px; height: 120px; animation: splash-in 0.6s ease-out; }
+@keyframes splash-in { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+.logo-img { display: block; height: 36px; width: auto; margin: 8px 0 12px; }
+.logo-home { display: block; height: 26px; width: auto; }
+.done-img { display: block; width: 120px; height: auto; }

@@ -19,7 +19,8 @@ export default function Ready() {
   return (
     <main className="app onb prep">
       <div className="prep-char">
-        <div className="ph-circle done"><Icon name="check" /></div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/done.png" alt="준비 완료" width={120} height={112} className="done-img" />
       </div>
       <h1 className="onb-title center">{p.nickname}님의 과제를 만들<br />준비가 완료됐어요!</h1>
       <p className="onb-sub center">이제 일정을 같이 만들어 볼까요?</p>
