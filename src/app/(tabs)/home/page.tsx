@@ -130,7 +130,7 @@ export default function Home() {
           )}
         </div>
         <div className="char">
-          <Character gender={profile.gender} size={92} />
+          <Character gender={profile.gender} size={108} />
         </div>
       </div>
 

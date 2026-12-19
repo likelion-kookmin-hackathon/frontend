@@ -645,3 +645,10 @@ button.plain.accent { color: var(--primary); font-weight: 700; }
 .char-img { display: block; object-fit: contain; user-select: none; }
 .my-profile .avatar { overflow: hidden; background: #f6f4ff; }
 .my-profile .avatar .char-img { width: 100%; height: 100%; transform: scale(1.15) translateY(4%); }
+/* 홈: 캐릭터가 진행률 카드 오른쪽 위에 걸치게 (피그마 홈) */
+.greet { position: relative; z-index: 1; margin-bottom: -26px; align-items: center; }
+.greet .char { margin-right: 4px; }
+.greet .char .char-img { filter: drop-shadow(0 4px 8px rgba(80, 70, 160, 0.12)); }
+.greet + .hero-card { padding-top: 30px; }
+.type-circle { overflow: hidden; }
+.type-circle .char-img { transform: translateY(6%); }
