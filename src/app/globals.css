@@ -152,3 +152,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--primary); outli
 .sum-grid b { font-size: 20px; }
 .badge-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .ph-box { aspect-ratio: 1 / 1; border-radius: 12px; border: 1px dashed #b8bde6; background: #f0f1fb; color: #8a90c4; font-size: 11px; display: grid; place-items: center; }
+
+/* 과제 관리 */
+.seg { display: grid; grid-template-columns: 1fr 1fr; background: #eceefa; border-radius: 12px; padding: 4px; margin: 12px 0 14px; }
+.seg button { border: 0; background: transparent; border-radius: 9px; padding: 9px 0; font-weight: 600; color: var(--muted); }
+.seg button.on { background: #fff; color: var(--primary); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08); }
+.link-danger { background: none; border: 0; color: var(--danger); font-size: 13px; padding: 4px 6px; }
+.empty { text-align: center; padding: 28px 16px; }

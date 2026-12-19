@@ -25,12 +25,11 @@ export default function BottomTab() {
     <div className="tabs">
       <nav>
         {LEFT.map(item)}
-        {/* TODO: 과제 관리 화면이 생기면 /tasks 로 연결 */}
-        <Link href="/tasks/new" className="fab">
+        <Link href="/tasks" className="fab">
           <span className="circle">
             <Icon name="plus" />
           </span>
-          과제 추가
+          과제
         </Link>
         {RIGHT.map(item)}
       </nav>
