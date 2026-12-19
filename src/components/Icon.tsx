@@ -94,6 +94,17 @@ const PATHS: Record<string, React.ReactNode> = {
       <path d="M12 9v4l2.5 1.5M4 5l3-2M20 5l-3-2" />
     </>
   ),
+  close: <path d="M6 6l12 12M18 6 6 18" />,
+  pause: <path d="M9 6v12M15 6v12" />,
+  play: <path d="M8 5v14l11-7z" />,
+  exit: <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 8l-4 4 4 4M6 12h10" />,
+  music: (
+    <>
+      <path d="M9 18V5l11-2v13" />
+      <circle cx="6" cy="18" r="3" />
+      <circle cx="17" cy="16" r="3" />
+    </>
+  ),
 };
 
 export default function Icon({ name }: { name: keyof typeof PATHS }) {

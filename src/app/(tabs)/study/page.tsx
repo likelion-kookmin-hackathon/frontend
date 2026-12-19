@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import TimerSheet from "@/components/TimerSheet";
 import { useRequireProfile } from "@/components/useRequireProfile";
 import Icon from "@/components/Icon";
 
@@ -62,6 +63,7 @@ export default function StudyPage() {
   const [makingRoom, setMakingRoom] = useState(false);
   const [roomName, setRoomName] = useState("");
   const [toast, setToast] = useState("");
+  const [timerOpen, setTimerOpen] = useState(false);
 
   if (!state.profile) return <main className="app muted">불러오는 중…</main>;
 
@@ -123,7 +125,7 @@ export default function StudyPage() {
           <span>친구들과 함께 집중해 보세요</span>
         </div>
         <div className="live-ph">문</div>
-        <button className="go" aria-label="스터디룸 입장" onClick={() => say("실시간 스터디룸은 준비 중이에요")}>
+        <button className="go" aria-label="스터디룸 입장" onClick={() => setTimerOpen(true)}>
           <Icon name="arrow" />
         </button>
       </section>
@@ -209,6 +211,7 @@ export default function StudyPage() {
       {result && <p className="muted" style={{ marginTop: 8 }}>{result}</p>}
 
       {toast && <div className="toast" role="status">{toast}</div>}
+      {timerOpen && <TimerSheet onClose={() => setTimerOpen(false)} />}
     </main>
   );
 }
