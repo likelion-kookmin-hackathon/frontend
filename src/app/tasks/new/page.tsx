@@ -1,0 +1,103 @@
+"use client";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useRequireProfile } from "@/components/useRequireProfile";
+import WizardHeader from "@/components/WizardHeader";
+import { fmtDate, getNow } from "@/lib/time";
+import type { AssignmentType } from "@/types";
+
+const WIZARD_KEY = "deadline-nav:wizard";
+
+// TODO(⑧): 강의계획서·시간표 불러오기가 생기면 실제 추천 과제로 교체. 지금은 와이어프레임 예시 데이터
+const SUGGESTIONS: { title: string; course: string; dueInDays: number; type: AssignmentType; ph: string }[] = [
+  { title: "운영체제 보고서 초안", course: "운영체제", dueInDays: 4, type: "report", ph: "문서" },
+  { title: "디자인 발표 슬라이드", course: "미디어 디자인", dueInDays: 5, type: "presentation", ph: "슬라이드" },
+  { title: "메모리 관리 기법 정리", course: "운영체제", dueInDays: 7, type: "other", ph: "메모" },
+];
+
+/** 과제 추가 1/3: 추천 과제에서 고르거나 직접 입력 */
+export default function NewTaskStep1() {
+  const app = useRequireProfile();
+  const router = useRouter();
+  const [now, setNow] = useState<Date | null>(null);
+  const [selected, setSelected] = useState<number | null>(0);
+  const [custom, setCustom] = useState("");
+
+  useEffect(() => setNow(getNow()), []);
+  if (!app.state.profile || !now) return <main className="app muted">불러오는 중…</main>;
+
+  const due = (days: number) => {
+    const d = new Date(now);
+    d.setDate(d.getDate() + days);
+    d.setHours(23, 59, 0, 0);
+    return d;
+  };
+  const canNext = custom.trim() !== "" || selected !== null;
+
+  function next() {
+    const params = new URLSearchParams();
+    if (custom.trim()) {
+      params.set("title", custom.trim());
+    } else if (selected !== null) {
+      const s = SUGGESTIONS[selected];
+      params.set("title", s.title);
+      params.set("due", due(s.dueInDays).toISOString());
+      params.set("type", s.type);
+    }
+    try {
+      window.sessionStorage.removeItem(WIZARD_KEY);
+    } catch {
+      /* 무시 */
+    }
+    router.push(`/tasks/new/info?${params.toString()}`);
+  }
+
+  return (
+    <main className="app has-cta">
+      <WizardHeader step={1} />
+      <h1>어떤 과제를 추가할까요?</h1>
+      <p className="muted">추천 과제에서 고르거나 직접 입력해요.</p>
+
+      <h2>추천 과제</h2>
+      {SUGGESTIONS.map((s, i) => (
+        <button
+          key={s.title}
+          className={`opt-card${selected === i && !custom.trim() ? " on" : ""}`}
+          onClick={() => {
+            setSelected(i);
+            setCustom("");
+          }}
+          aria-pressed={selected === i && !custom.trim()}
+        >
+          <span className="ph">{s.ph}</span>
+          <span className="txt">
+            <b>{s.title}</b>
+            <span className="muted">
+              {s.course} · {fmtDate(due(s.dueInDays)).replace(/\(.\)/, "").replace("/", "월 ")}일 마감
+            </span>
+          </span>
+          <span className="radio" />
+        </button>
+      ))}
+
+      <h2>직접 입력</h2>
+      <input
+        value={custom}
+        onChange={(e) => {
+          setCustom(e.target.value);
+          if (e.target.value.trim()) setSelected(null);
+        }}
+        placeholder="과제명을 입력해 주세요"
+        aria-label="과제명 직접 입력"
+      />
+
+      <div className="cta-bar">
+        <div className="inner">
+          <button disabled={!canNext} onClick={next}>
+            다음
+          </button>
+        </div>
+      </div>
+    </main>
+  );
+}

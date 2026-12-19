@@ -1,0 +1,160 @@
+// ===== 공통 타입 (백엔드와 주고받는 JSON 형태와 동일하게 유지) =====
+// 날짜/시간은 모두 ISO 8601 문자열 (예: "2026-12-21T19:00:00+09:00")
+
+/** 작업 유형 4종 (기획안 ①) */
+export type PersonaType = "planner" | "crammer" | "perfectionist" | "procrastinator";
+
+export type PreferredTime = "morning" | "afternoon" | "night" | "dawn";
+
+/** 설문 5문항 답변 (A-02). 값은 선택지 index (0부터) */
+export interface SurveyAnswers {
+  startTiming: 0 | 1 | 2 | 3; // 나오자마자 / 일주일 전 / 1~2일 전 / 당일
+  planKeeping: 0 | 1 | 2; // 대부분 / 절반 / 거의 못 지킴
+  revising: 0 | 1 | 2; // 그렇다 / 가끔 / 아니다
+  preferredTime: 0 | 1 | 2 | 3; // 오전 / 오후 / 밤 / 새벽
+  focus: 0 | 1 | 2; // 30분 / 1시간 / 2시간 이상
+}
+
+export interface UserProfile {
+  nickname: string;
+  major: string;
+  dailyHours: number; // 하루 작업 가능 시간 (A-05)
+  preferredTime: PreferredTime;
+  focusMinutes: 30 | 60 | 120; // 한 번에 집중하는 시간 -> 작업 조각 길이
+  answers: SurveyAnswers;
+  primaryType: PersonaType;
+  secondaryType?: PersonaType;
+  typeSummary: string; // "그래서 일정을 이렇게 짜요" 한두 문장
+}
+
+export type AssignmentType = "report" | "coding" | "presentation" | "design" | "exam" | "other";
+
+export type Importance = "required" | "reducible" | "optional"; // 긴급 모드 분류
+
+export interface SubTask {
+  id: string;
+  title: string;
+  estimateMin: number; // 예상 소요 시간(분)
+  importance: Importance;
+  dropped?: boolean; // 긴급 모드에서 생략된 작업
+}
+
+export interface Assignment {
+  id: string;
+  title: string;
+  description?: string;
+  dueAt: string;
+  type: AssignmentType;
+  persona?: PersonaType; // 과제별 분배 방식 직접 선택 (없으면 사용자 주 유형)
+  subtasks: SubTask[]; // 순서 = 선행 관계 (앞 작업이 끝나야 다음 작업)
+  emergency?: boolean; // 긴급 마감 모드 적용 여부
+  /** 일정 생성 시점 통계 (위험도 계산에 사용) */
+  plan?: { freeMin: number; unplacedMin: number; generatedAt: string };
+}
+
+/** 배치된 작업 조각 (캘린더 이벤트 1개 = Slot 1개) */
+export interface Slot {
+  id: string;
+  assignmentId: string;
+  subtaskId: string;
+  title: string;
+  start: string;
+  end: string;
+  done: boolean;
+  missed: boolean; // "못 했어요"
+  replanned?: boolean; // 못 한 시간이 이미 재조정으로 다시 배치됨 (위험도·진행률 이중 계산 방지)
+  actualMin?: number;
+}
+
+export type FixedEventKind = "class" | "work" | "etc";
+
+export interface FixedEvent {
+  id: string;
+  title: string;
+  start: string;
+  end: string;
+  kind: FixedEventKind;
+}
+
+/** 반복되는 불가용 시간 (수면, 알바 등). 과제 추가 2단계에서 입력 */
+export interface UnavailableBlock {
+  id: string;
+  label: string;
+  days: number[]; // 0=일 … 6=토
+  start: string; // "HH:mm"
+  end: string; // "HH:mm" (start 보다 작으면 자정을 넘기는 것으로 처리)
+  kind: FixedEventKind;
+}
+
+export type RiskLevel = "safe" | "caution" | "danger" | "done";
+
+export interface RiskResult {
+  level: RiskLevel;
+  ratio: number; // 여유율
+  remainingMin: number;
+  availableMin: number;
+  reason: string; // 한 문장 설명 (LLM 또는 템플릿)
+}
+
+// ===== 백엔드 API 요청/응답 =====
+export interface ClassifyResponse {
+  primaryType: PersonaType;
+  secondaryType?: PersonaType;
+  summary: string;
+}
+
+export interface BreakdownRequest {
+  title: string;
+  description?: string;
+  dueAt: string;
+  type: AssignmentType;
+}
+export interface BreakdownResponse {
+  subtasks: SubTask[];
+}
+
+export interface ScheduleRequest {
+  profile: UserProfile;
+  assignments: Assignment[];
+  /** 유지할 조각: 완료(done) 또는 '못 했어요'(missed) 처리된 것. 시간을 점유하고, 완료분은 남은 시간에서 차감. 나머지만 재배치 */
+  doneSlots: Slot[];
+  fixedEvents: FixedEvent[];
+  now: string;
+  loadFactor?: number; // 하루 최대 작업량 배율 (완료 피드백 반영, 기본 1)
+}
+export interface ScheduleResponse {
+  slots: Slot[]; // 새로 배치된 (미완료) 조각들
+  stats: Record<string, { freeMin: number; unplacedMin: number }>; // assignmentId별
+}
+
+export interface RiskExplainRequest {
+  assignment: Assignment;
+  risk: Omit<RiskResult, "reason">;
+}
+export interface RiskExplainResponse {
+  reason: string;
+}
+
+export interface EmergencyResponse {
+  subtasks: SubTask[]; // 필수만 남기고 축소/생략 반영된 작업 목록
+}
+
+/** 앱 전체 상태 (localStorage 저장) */
+export interface AppState {
+  profile: UserProfile | null;
+  assignments: Assignment[];
+  slots: Slot[];
+  fixedEvents: FixedEvent[];
+  /** 반복 불가용 시간 (일정 생성·위험도 계산 때 날짜별 고정 일정으로 펼쳐서 사용) */
+  unavailable: UnavailableBlock[];
+  /** 과제 유형별 개인 보정 계수 k (⑦) */
+  corrections: Partial<Record<AssignmentType, number>>;
+  /** 완료 후 피드백: 하루 최대 작업량 조정 배율 */
+  loadFactor: number;
+  /** 등록 중인 과제 (S-04 → S-05, 확정 전) */
+  draft: {
+    assignment: Assignment;
+    slots: Slot[]; // 이 과제를 추가했을 때의 전체 미완료 조각 (확정 시 교체)
+    stats: ScheduleResponse["stats"];
+  } | null;
+}
