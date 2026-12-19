@@ -9,6 +9,19 @@ import { PERSONA_INFO } from "@/lib/labels";
 type StepState = "wait" | "doing" | "done";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** 서버 재시작·깨어나는 중에 연결이 끊기면(응답 없음) 잠시 뒤 다시 시도. 서버가 돌려준 오류(4xx/5xx)는 바로 실패 */
+async function withRetry<T>(fn: () => Promise<T>, waits = [3000, 6000]): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      const network = e instanceof Error && !("status" in e);
+      if (!network || i >= waits.length) throw e;
+      await sleep(waits[i]);
+    }
+  }
+}
+
 /**
  * 온보딩 마지막: 일정 준비 중 (피그마 '다시 짜기 로딩').
  * 실제로 계획을 만든다 (서버 모드: POST /plan). 단계 표시는 그 진행에 맞춰 체크한다.
@@ -39,7 +52,7 @@ export default function Preparing() {
       await sleep(700);
       set(1, "done");
       set(2, "doing");
-      await Promise.all([app.reschedule(), sleep(900)]);
+      await Promise.all([withRetry(() => app.reschedule()), sleep(900)]);
       set(2, "done");
       set(3, "doing");
       await sleep(600);
