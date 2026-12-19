@@ -25,6 +25,7 @@ export default function NewTaskStep1() {
   const [selected, setSelected] = useState<number | null>(0);
   const [custom, setCustom] = useState("");
   const [notice, setNotice] = useState("");
+  const [showNotice, setShowNotice] = useState(false);
   const [parsed, setParsed] = useState<ParsedNotice | null>(null);
 
   useEffect(() => setNow(getNow()), []);
@@ -67,7 +68,48 @@ export default function NewTaskStep1() {
       <h1>어떤 과제를 추가할까요?</h1>
       <p className="muted">추천 과제에서 고르거나 직접 입력해요.</p>
 
-      <h2>공지 붙여넣기</h2>
+      <h2>추천 과제</h2>
+      {SUGGESTIONS.map((s, i) => (
+        <button
+          key={s.title}
+          className={`opt-card${selected === i && !custom.trim() ? " on" : ""}`}
+          onClick={() => {
+            setSelected(i);
+            setCustom("");
+            setParsed(null);
+          }}
+          aria-pressed={selected === i && !custom.trim()}
+        >
+          <span className="ph">{s.ph}</span>
+          <span className="txt">
+            <b>{s.title}</b>
+            <span className="muted">
+              {s.course} · {fmtDate(due(s.dueInDays)).replace(/\(.\)/, "").replace("/", "월 ")}일 마감
+            </span>
+          </span>
+          <span className="radio" />
+        </button>
+      ))}
+
+      <h2>추가 입력</h2>
+      <input
+        value={custom}
+        onChange={(e) => {
+          setCustom(e.target.value);
+          if (e.target.value.trim()) {
+            setSelected(null);
+            setParsed(null);
+          }
+        }}
+        placeholder="과제명을 입력해 주세요"
+        aria-label="과제명 직접 입력"
+      />
+
+      <button className="link-btn" style={{ marginTop: 14 }} onClick={() => setShowNotice(!showNotice)}>
+        {showNotice ? "공지 붙여넣기 닫기" : "LMS 공지에서 가져오기"}
+      </button>
+      {showNotice && (
+        <div style={{ marginTop: 8 }}>
       <textarea
         value={notice}
         onChange={(e) => {
@@ -102,42 +144,8 @@ export default function NewTaskStep1() {
         </div>
       )}
 
-      <h2>추천 과제</h2>
-      {SUGGESTIONS.map((s, i) => (
-        <button
-          key={s.title}
-          className={`opt-card${selected === i && !custom.trim() ? " on" : ""}`}
-          onClick={() => {
-            setSelected(i);
-            setCustom("");
-            setParsed(null);
-          }}
-          aria-pressed={selected === i && !custom.trim()}
-        >
-          <span className="ph">{s.ph}</span>
-          <span className="txt">
-            <b>{s.title}</b>
-            <span className="muted">
-              {s.course} · {fmtDate(due(s.dueInDays)).replace(/\(.\)/, "").replace("/", "월 ")}일 마감
-            </span>
-          </span>
-          <span className="radio" />
-        </button>
-      ))}
-
-      <h2>직접 입력</h2>
-      <input
-        value={custom}
-        onChange={(e) => {
-          setCustom(e.target.value);
-          if (e.target.value.trim()) {
-            setSelected(null);
-            setParsed(null);
-          }
-        }}
-        placeholder="과제명을 입력해 주세요"
-        aria-label="과제명 직접 입력"
-      />
+        </div>
+      )}
 
       <div className="cta-bar">
         <div className="inner">
